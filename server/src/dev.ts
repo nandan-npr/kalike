@@ -1,6 +1,6 @@
 import { env } from './config/env.js'
 import { connectDatabase, disconnectDatabase } from './config/database.js'
-import app = require('./app.js')
+import app from './app.js'
 import { getMailConfigurationDiagnostics, getSmtpFailureMetadata, verifySmtpConnection } from './services/mailer.js'
 
 async function main():Promise<void>{
