@@ -62,4 +62,4 @@ app.use((error:unknown,req:express.Request,res:express.Response,next:express.Nex
   errorHandler(error,req,res,next)
 })
 
-export default app
+export = app
