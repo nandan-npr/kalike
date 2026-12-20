@@ -1,8 +1,7 @@
 import dotenv from 'dotenv'
-import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 
-dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)) })
+dotenv.config()
 
 const blankToUndefined = (value: unknown) => value === '' ? undefined : value
 const boolFromString = z.preprocess((value)=>value===undefined?false:value==='true'||value===true,z.boolean())
