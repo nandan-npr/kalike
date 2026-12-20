@@ -24,7 +24,7 @@ if(env.NODE_ENV==='production')app.set('trust proxy',1)
 app.use(securityHeaders)
 app.use(corsMiddleware)
 app.use(browserOriginGuard)
-app.use(pinoHttp({genReqId:(req)=>req.headers['x-request-id']?.toString().slice(0,100)??randomUUID(),redact:['req.headers.cookie','req.headers.authorization','res.headers.set-cookie'],autoLogging:env.NODE_ENV!=='test',customLogLevel(_req,res,error){if(error||res.statusCode>=500)return 'error';if(res.statusCode>=400)return 'warn';return 'info'}}))
+app.use(pinoHttp({genReqId:(req)=>req.headers['x-request-id']?.toString().slice(0,100)??randomUUID(),redact:['req.headers.cookie','req.headers.authorization','req.headers.x-vercel-oidc-token','req.headers.x-vercel-proxy-signature','res.headers.set-cookie'],autoLogging:env.NODE_ENV!=='test',customLogLevel(_req,res,error){if(error||res.statusCode>=500)return 'error';if(res.statusCode>=400)return 'warn';return 'info'}}))
 let databaseConnection:Promise<void>|undefined
 app.use((req,_res,next)=>{
   if(CareerRoadmap.db.readyState===1&&SkillRoadmap.db.readyState===1){next();return}
