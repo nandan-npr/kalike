@@ -13,7 +13,8 @@ export default function handler(req: VercelRequest, res: VercelResponse): void {
   if (typeof suffix === 'string' && suffix.length > 0) {
     const currentUrl = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
     currentUrl.searchParams.delete('__path')
-    req.url = `/api/${suffix.replace(/^\\/+/, '')}${currentUrl.search ? currentUrl.search : ''}`
+    const normalizedSuffix = suffix.split('/').filter(Boolean).join('/')
+    req.url = `/api/${normalizedSuffix}${currentUrl.search ? currentUrl.search : ''}`
   }
   app(req as never, res as never)
 }
