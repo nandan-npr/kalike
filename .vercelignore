@@ -1,0 +1,20 @@
+# Never upload local configuration, credentials, or application data.
+**/.env
+**/.env.*
+**/private_uploads/**
+**/uploads/**
+
+# Vercel builds fresh artifacts from source.
+**/node_modules/**
+**/dist/**
+**/coverage/**
+**/test-results/**
+**/playwright-report/**
+**/*.har
+**/*.trace
+**/*.log
+
+# Source documentation and test suites are not runtime inputs.
+docs/**
+e2e/**
+server/tests/**

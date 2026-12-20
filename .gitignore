@@ -53,3 +53,5 @@ service-account*.json
 # Operating-system metadata
 .DS_Store
 Thumbs.db
+
+.vercel

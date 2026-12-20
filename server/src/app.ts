@@ -4,6 +4,7 @@ import { pinoHttp } from 'pino-http'
 import { randomUUID } from 'node:crypto'
 import { rateLimit } from 'express-rate-limit'
 import { env } from './config/env.js'
+import { connectDatabase } from './config/database.js'
 import { errorHandler, HttpError, notFoundHandler } from './http/errors.js'
 import { browserOriginGuard, corsMiddleware, securityHeaders } from './http/security.js'
 import adminRoutes from './routes/admin.routes.js'
@@ -24,6 +25,18 @@ app.use(securityHeaders)
 app.use(corsMiddleware)
 app.use(browserOriginGuard)
 app.use(pinoHttp({genReqId:(req)=>req.headers['x-request-id']?.toString().slice(0,100)??randomUUID(),redact:['req.headers.cookie','req.headers.authorization','res.headers.set-cookie'],autoLogging:env.NODE_ENV!=='test',customLogLevel(_req,res,error){if(error||res.statusCode>=500)return 'error';if(res.statusCode>=400)return 'warn';return 'info'}}))
+let databaseConnection:Promise<void>|undefined
+app.use((req,_res,next)=>{
+  if(CareerRoadmap.db.readyState===1&&SkillRoadmap.db.readyState===1){next();return}
+  if(CareerRoadmap.db.readyState===0)databaseConnection=undefined
+  databaseConnection??=connectDatabase().catch((error:unknown)=>{
+    databaseConnection=undefined
+    const errorName=error instanceof Error?error.name:'UnknownError'
+    req.log?.error({databaseConnectionErrorName:errorName,requestId:req.id},'KALIKE database connection failed')
+    throw new HttpError(503,'DATABASE_UNAVAILABLE','The service is temporarily unavailable.')
+  })
+  void databaseConnection.then(()=>next(),next)
+})
 app.use(express.json({limit:'1mb',strict:true}))
 app.use(express.urlencoded({extended:false,limit:'32kb'}))
 app.use(cookieParser())
