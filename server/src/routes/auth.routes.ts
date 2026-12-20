@@ -1,0 +1,116 @@
+import { randomBytes } from 'node:crypto'
+import { Router } from 'express'
+import type { Request, Response } from 'express'
+import multer from 'multer'
+import { rateLimit } from 'express-rate-limit'
+import { z } from 'zod'
+import { env } from '../config/env.js'
+import { REFRESH_COOKIE, clearSessionCookies, hashSecret, issueSession, requireAuth, rotateRefreshSession } from '../http/auth.js'
+import { asyncRoute, HttpError } from '../http/errors.js'
+import { adminLoginLimiter, studentLoginLimiter, type LoginAudience } from '../http/loginRateLimits.js'
+import { AuthSession } from '../models/AuthSession.js'
+import { PasswordResetToken } from '../models/PasswordResetToken.js'
+import { StudentProfile } from '../models/StudentProfile.js'
+import { User } from '../models/User.js'
+import { getSmtpFailureMetadata, isMailerConfigured, sendPasswordResetEmail } from '../services/mailer.js'
+import { hashPassword, verifyPassword } from '../services/passwords.js'
+import { deleteResumeForOwner, storeResume } from '../services/resumeStorage.js'
+
+const router=Router()
+const registrationLimiter=rateLimit({windowMs:60*60*1000,limit:env.NODE_ENV==='test'?1000:10,standardHeaders:'draft-8',legacyHeaders:false,handler(_req,res){res.status(429).json({error:{code:'REGISTRATION_RATE_LIMITED',message:'Too many account creation attempts. Please try again later.'}})}})
+const forgotPasswordLimiter=rateLimit({windowMs:60*60*1000,limit:env.NODE_ENV==='test'?1000:4,standardHeaders:'draft-8',legacyHeaders:false,handler(_req,res){res.status(429).json({error:{code:'RESET_RATE_LIMITED',message:'Too many password reset requests. Please try again later.'}})}})
+const resetPasswordLimiter=rateLimit({windowMs:60*60*1000,limit:env.NODE_ENV==='test'?1000:10,standardHeaders:'draft-8',legacyHeaders:false,handler(_req,res){res.status(429).json({error:{code:'RESET_RATE_LIMITED',message:'Too many reset attempts. Please try again later.'}})}})
+const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:5*1024*1024,files:1},fileFilter(_req,file,callback){const ext=file.originalname.toLowerCase().split('.').pop();if(ext==='pdf'||ext==='docx'){callback(null,true);return}callback(new HttpError(415,'RESUME_TYPE_INVALID','Upload a PDF or DOCX file.'))}})
+const passwordSchema=z.string().min(10,'Use at least 10 characters.').max(72,'Password must be at most 72 characters.').refine((value)=>Buffer.byteLength(value,'utf8')<=72,'Password must be at most 72 UTF-8 bytes.')
+const registerSchema=z.object({fullName:z.string().trim().min(2).max(120),email:z.email().transform((value)=>value.toLowerCase().trim()),mobile:z.string().trim().min(8).max(32),collegeName:z.string().trim().min(2).max(180),password:passwordSchema})
+const loginSchema=z.object({email:z.email().transform((value)=>value.toLowerCase().trim()),password:z.string().min(1).max(128)})
+const emailSchema=z.object({email:z.email().transform((value)=>value.toLowerCase().trim())})
+const resetSchema=z.object({token:z.string().min(32).max(256),password:passwordSchema})
+const changePasswordSchema=z.object({currentPassword:z.string().min(1).max(128),newPassword:passwordSchema})
+const publicUser=(user:{_id:{toString():string};fullName:string;email:string;mobile:string;role:string})=>({id:user._id.toString(),fullName:user.fullName,email:user.email,mobile:user.mobile,role:user.role})
+
+router.post('/register',registrationLimiter,upload.single('resume'),asyncRoute(async(req,res)=>{
+  const data=registerSchema.parse(req.body)
+  const passwordHash=await hashPassword(data.password)
+  let user:InstanceType<typeof User>|undefined
+  try{
+    user=await User.create({fullName:data.fullName,email:data.email,mobile:data.mobile,passwordHash,role:'student'})
+    await StudentProfile.create({userId:user._id,education:[{school:data.collegeName}]})
+    if(req.file)await storeResume(user._id,req.file)
+    await issueSession(user._id,res)
+    res.status(201).json({data:{user:publicUser(user)}})
+  }catch(error){
+    if(user){await Promise.all([StudentProfile.deleteOne({userId:user._id}),User.deleteOne({_id:user._id}),deleteResumeForOwner(user._id).catch(()=>undefined)])}
+    throw error
+  }
+}))
+
+async function signIn(req:Request,res:Response,audience:LoginAudience):Promise<void>{
+  const data=loginSchema.parse(req.body)
+  const user=await User.findOne({email:data.email,role:audience}).select('+passwordHash')
+  const valid=Boolean(user&&!user.disabled&&await verifyPassword(data.password,user.passwordHash))
+  if(!valid||!user)throw new HttpError(401,'INVALID_CREDENTIALS','Email or password is incorrect.')
+  await issueSession(user._id,res)
+  await (audience==='admin'?adminLoginLimiter:studentLoginLimiter).resetFor(req)
+  res.json({data:{user:publicUser(user)}})
+}
+
+router.post('/login',studentLoginLimiter.middleware,asyncRoute(async(req,res)=>signIn(req,res,'student')))
+router.post('/admin/login',adminLoginLimiter.middleware,asyncRoute(async(req,res)=>signIn(req,res,'admin')))
+
+router.post('/refresh',asyncRoute(async(req,res)=>{
+  const raw=req.cookies?.[REFRESH_COOKIE]
+  if(typeof raw!=='string'||!await rotateRefreshSession(raw,res)){clearSessionCookies(res);throw new HttpError(401,'SESSION_EXPIRED','Please sign in again.')}
+  res.json({data:{refreshed:true}})
+}))
+
+router.post('/logout',requireAuth,asyncRoute(async(req,res)=>{
+  await AuthSession.deleteOne({_id:req.auth!.sessionId,userId:req.auth!.userId})
+  clearSessionCookies(res)
+  res.json({data:{loggedOut:true}})
+}))
+
+router.get('/me',requireAuth,asyncRoute(async(req,res)=>{
+  const user=await User.findById(req.auth!.userId).lean()
+  if(!user||user.disabled)throw new HttpError(401,'SESSION_INVALID','Please sign in again.')
+  const profile=user.role==='student'?await StudentProfile.findOne({userId:user._id}).lean():null
+  res.json({data:{user:publicUser(user),profile}})
+}))
+
+router.post('/forgot-password',forgotPasswordLimiter,asyncRoute(async(req,res)=>{
+  const {email}=emailSchema.parse(req.body)
+  if(!isMailerConfigured())throw new HttpError(503,'EMAIL_UNAVAILABLE','Password reset email is temporarily unavailable. Please try again later.')
+  const user=await User.findOne({email,role:'student',disabled:false}).select('_id email').lean()
+  if(user){
+    const token=randomBytes(32).toString('base64url')
+    const expiresAt=new Date(Date.now()+30*60*1000)
+    const reset=await PasswordResetToken.create({userId:user._id,tokenHash:hashSecret(token),expiresAt})
+    try{await sendPasswordResetEmail(user.email,token)}catch(error){await PasswordResetToken.deleteOne({_id:reset._id});req.log?.error({requestId:req.id,...getSmtpFailureMetadata(error)},'Password reset email delivery failed');throw new HttpError(503,'EMAIL_UNAVAILABLE','Password reset email is temporarily unavailable. Please try again later.')}
+  }
+  res.status(202).json({data:{message:'If the address is registered, password reset instructions will be sent.'}})
+}))
+
+router.post('/reset-password',resetPasswordLimiter,asyncRoute(async(req,res)=>{
+  const data=resetSchema.parse(req.body)
+  const tokenHash=hashSecret(data.token)
+  const reset=await PasswordResetToken.findOneAndUpdate({tokenHash,usedAt:null,expiresAt:{$gt:new Date()}},{$set:{usedAt:new Date()}},{returnDocument:'after'}).select('+tokenHash')
+  if(!reset)throw new HttpError(400,'RESET_TOKEN_INVALID','This reset link is invalid or expired. Request a new one.')
+  const passwordHash=await hashPassword(data.password)
+  await User.updateOne({_id:reset.userId,role:'student'},{$set:{passwordHash}})
+  await Promise.all([AuthSession.deleteMany({userId:reset.userId}),PasswordResetToken.deleteMany({userId:reset.userId,_id:{$ne:reset._id}})])
+  clearSessionCookies(res)
+  res.json({data:{passwordUpdated:true}})
+}))
+
+router.post('/change-password',requireAuth,asyncRoute(async(req,res)=>{
+  const data=changePasswordSchema.parse(req.body)
+  const user=await User.findById(req.auth!.userId).select('+passwordHash')
+  if(!user||!await verifyPassword(data.currentPassword,user.passwordHash))throw new HttpError(400,'CURRENT_PASSWORD_INVALID','Current password is incorrect.')
+  user.passwordHash=await hashPassword(data.newPassword)
+  await user.save()
+  await AuthSession.deleteMany({userId:user._id})
+  clearSessionCookies(res)
+  res.json({data:{passwordChanged:true,signInRequired:true}})
+}))
+
+export default router

@@ -1,0 +1,864 @@
+# KALIKE — RECRUITMENT DATA — BATCHES 2, 3 AND 4
+
+Research date: 19 December 2026  
+Region: Karnataka, India  
+Total additional records: 50  
+HR contacts: 25  
+Fresher vacancies: 25  
+
+## IMPORTANT INSTRUCTIONS TO CODEX
+
+These are three additional research batches. **Do not import these records into MongoDB yet.**
+
+1. Preserve all records from Batches 1–4.
+2. Do not overwrite or delete the existing six jobs and one HR contact already in MongoDB.
+3. Do not invent missing email addresses, phone numbers, salaries, deadlines or qualifications.
+4. Keep `null` values as null. Do not replace them with guessed data.
+5. Keep LinkedIn-only HR contacts distinguishable from contacts with publicly published email addresses.
+6. Keep shared HR inboxes distinguishable from individual professional emails.
+7. Preserve each source URL and verification note.
+8. Do not mark a vacancy as guaranteed open. Recheck the employer's application page before publishing.
+9. Wait for my separate final import instruction before running the importer.
+
+---
+
+# BATCH 2
+
+## A. HR CONTACTS — 8 RECORDS
+
+```json
+[
+  {
+    "hrName": "Preeti Kumari",
+    "companyName": "Ooliga Research",
+    "email": "preeti@ooliga.com",
+    "emailType": "individual_professional",
+    "phone": "+91 87927 48683",
+    "location": "Bengaluru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/preeti-kumari-o",
+    "sourceUrl": "https://in.linkedin.com/in/preeti-kumari-o",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public recruiter profile and recruitment post identify the contact and publish the professional email and phone."
+  },
+  {
+    "hrName": "Devika S",
+    "companyName": "Nextcomm Corporation",
+    "email": "devikasuvarna@nextcommcorporation.com",
+    "emailType": "individual_professional",
+    "phone": null,
+    "location": "Bengaluru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/devika-s-57197a2a7",
+    "sourceUrl": "https://in.linkedin.com/in/devika-s-57197a2a7",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public recruitment post identifies Devika as a contact person and publishes the professional email. Company switchboard numbers are not treated as her personal phone."
+  },
+  {
+    "hrName": "Jeevitha K",
+    "companyName": "M Power Solution / IT Champs",
+    "email": "jeevitha@mpowersolution.co.in",
+    "emailType": "individual_professional",
+    "phone": "+91 90356 01116",
+    "location": "Mysuru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/jeevitha-k-b121122ba",
+    "sourceUrl": "https://in.linkedin.com/in/jeevitha-k-b121122ba",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public HR recruitment post associates Jeevitha with IT Champs and publishes the professional email and phone."
+  },
+  {
+    "hrName": "Meena Shivu",
+    "companyName": "Yalantis Technologies",
+    "email": "meena.m@yalantistech.com",
+    "emailType": "individual_professional",
+    "phone": null,
+    "location": "Karnataka; Mangaluru recruitment association",
+    "linkedinUrl": "https://in.linkedin.com/in/meena-shivu-6b983137",
+    "sourceUrl": "https://in.linkedin.com/in/meena-shivu-6b983137",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public Talent Acquisition profile and recruitment post publish the professional email. The recruitment post is older; confirm current company association before outreach."
+  },
+  {
+    "hrName": "Murigesha B S",
+    "companyName": "Shahi Exports",
+    "email": "murigesha.bsmk@gmail.com",
+    "emailType": "public_professional_email",
+    "phone": null,
+    "location": "Hubballi, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/murigesha-b-s-0b378160",
+    "sourceUrl": "https://in.linkedin.com/in/murigesha-b-s-0b378160",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public profile identifies an HR/talent acquisition association and a hiring/referral post for Hubli. Email is publicly published but is not a Shahi Exports corporate-domain email."
+  },
+  {
+    "hrName": "Megha K",
+    "companyName": "Northernsky Properties Pvt Ltd",
+    "email": "hr@northernsky.in",
+    "emailType": "shared_company_hr_mailbox",
+    "phone": "+91 97313 36060",
+    "location": "Mangaluru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/megha-k99",
+    "sourceUrl": "https://in.linkedin.com/in/megha-k99",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public profile identifies Megha as an HR professional. The published email is the company's shared HR mailbox, not an individual mailbox."
+  },
+  {
+    "hrName": "Pooja Rajpurohit",
+    "companyName": "Kalgisoft Technologies Pvt Ltd",
+    "email": "pooja.rajpurohit@kalgisoft.com",
+    "emailType": "individual_professional",
+    "phone": "+91 90164 25319",
+    "location": "Bengaluru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/pooja-rajpurohit-",
+    "sourceUrl": "https://in.linkedin.com/in/pooja-rajpurohit-",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public recruitment post publishes the recruiter's name, company email and contact number."
+  },
+  {
+    "hrName": "Parvathi Mallick",
+    "companyName": "Mind Click",
+    "email": "hr@mindclick.co.in",
+    "emailType": "shared_company_hr_mailbox",
+    "phone": "+91 90197 17272",
+    "location": "Bengaluru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/parvathi-mallick-776909367",
+    "sourceUrl": "https://in.linkedin.com/in/parvathi-mallick-776909367",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public profile and hiring post identify Parvathi as a recruiting contact. The published email is a shared company HR inbox."
+  }
+]
+```
+
+## B. JOB VACANCIES — 8 RECORDS
+
+```json
+[
+  {
+    "companyName": "Callabri",
+    "jobTitle": "Software Developer Trainee (Fresher)",
+    "location": "Mysuru, Karnataka",
+    "district": "Mysuru",
+    "description": "Entry-level software development role involving application development, programming, debugging and working with development tools.",
+    "experience": "Fresher",
+    "eligibility": "BE/BTech/BCA/MCA/MSc IT or related qualification",
+    "requiredSkills": ["OOP", "Java", "Python", "C#", "C++", "JavaScript", "DSA basics", "Debugging"],
+    "employmentType": "Full-time",
+    "salary": "₹15,000–₹21,000 per month",
+    "deadline": "2027-02-14",
+    "applyUrl": "https://callabri.com/jobs/software-developer-trainee-fresher-mysore-karnataka",
+    "sourceUrl": "https://callabri.com/jobs/software-developer-trainee-fresher-mysore-karnataka",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Official employer job page identifies the role as a fresher vacancy and publishes the salary and application deadline."
+  },
+  {
+    "companyName": "Implantaire Technologies",
+    "jobTitle": "Software Developer — Cloud/Backend",
+    "location": "Mysuru, Karnataka",
+    "district": "Mysuru",
+    "description": "Software development role involving backend development, database design, APIs and cloud-related engineering. The employer indicates that freshers with strong project work may apply.",
+    "experience": "0–3 years; freshers with relevant project experience are eligible",
+    "eligibility": "Candidates with programming fundamentals and relevant software projects",
+    "requiredSkills": ["Python", "Git", "GitHub", "HTTP", "OOP", "DSA", "SQL", "Database Design", "Flask", "FastAPI", "Django", "Node.js", "AWS", "Docker", "Linux"],
+    "employmentType": "Full-time",
+    "salary": null,
+    "deadline": null,
+    "applyUrl": "https://www.implantaire.com/software-developer",
+    "sourceUrl": "https://www.implantaire.com/software-developer",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Official employer careers page. The experience range is not strictly zero, but the page explicitly permits freshers with strong project experience. The page provides career contact information; verify that applications are still being accepted."
+  },
+  {
+    "companyName": "Observe.AI",
+    "jobTitle": "Software Engineer I",
+    "location": "Mangaluru, Karnataka",
+    "district": "Dakshina Kannada",
+    "description": "Entry-level software engineering opportunity for recent graduates, involving programming, software development and engineering problem-solving.",
+    "experience": "0–2 years; 2026 graduates are explicitly welcomed in the listing",
+    "eligibility": "BE/BTech CSE/IT/ECE, BCA, MCA, BSc or MSc Computer Science/IT",
+    "requiredSkills": ["Data Structures", "Algorithms", "Java", "Python", "JavaScript", "Git", "REST APIs", "SQL", "Unit Testing", "Debugging"],
+    "employmentType": "Full-time",
+    "salary": "Approximately ₹49,000 per month, as reported by the secondary listing",
+    "deadline": null,
+    "applyUrl": "https://myinternships.in/jobs/observe-ai-software-engineer-i-mangaluru-63fdc4",
+    "sourceUrl": "https://myinternships.in/jobs/observe-ai-software-engineer-i-mangaluru-63fdc4",
+    "verificationDate": "2026-12-19",
+    "status": "secondary_listing_needs_employer_confirmation",
+    "verificationNote": "Secondary vacancy listing reports four openings and 2026 graduate eligibility. Confirm on the employer's official careers page before publishing as verified."
+  },
+  {
+    "companyName": "SecPod",
+    "jobTitle": "IT Administrator (Fresher)",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Entry-level IT administration and support role involving systems, user support, troubleshooting and basic networking.",
+    "experience": "0–1 year",
+    "eligibility": "BE/BTech/BCA/BSc/MCA or related qualification",
+    "requiredSkills": ["Windows", "Linux", "Microsoft 365", "TCP/IP", "DNS", "DHCP", "VPN", "Hardware Support", "Software Support"],
+    "employmentType": "Internship",
+    "salary": null,
+    "deadline": null,
+    "applyUrl": "https://in.indeed.com/viewjob?jk=12ea28a7095615a6",
+    "sourceUrl": "https://in.indeed.com/viewjob?jk=12ea28a7095615a6",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Individual vacancy listing describes an IT administrator role for freshers/0–1 year. Salary and deadline were not published in the retrieved listing."
+  },
+  {
+    "companyName": "Maxwell Energy System Pvt Ltd",
+    "jobTitle": "IT Support Intern",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "IT support internship involving hardware and software troubleshooting, IT asset tracking, network support and user onboarding.",
+    "experience": "Fresher / internship level",
+    "eligibility": "Pursuing or recently completed a degree or diploma in IT/Computer Science",
+    "requiredSkills": ["Windows", "Linux", "Hardware Troubleshooting", "Software Support", "LAN", "Wi-Fi", "IT Asset Inventory", "User Onboarding"],
+    "employmentType": "Internship",
+    "salary": null,
+    "deadline": null,
+    "applyUrl": "https://apply.workable.com/maxwellenergy/j/C6FC487E28/apply",
+    "sourceUrl": "https://apply.workable.com/maxwellenergy/j/C6FC487E28/apply",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Employer Workable application page. Recent listing evidence was found; no stipend or deadline was confirmed."
+  },
+  {
+    "companyName": "TRIDENT INFOSOL",
+    "jobTitle": "Apprenticeship Trainee",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Apprenticeship opportunity supporting electronics design, development, testing and documentation activities.",
+    "experience": "Fresher",
+    "eligibility": "BE/BTech Electronics, EEE or ECE; MTech candidates also mentioned",
+    "requiredSkills": ["Electronics", "Circuit Design", "Schematics", "Bill of Materials", "Testing", "Debugging", "Technical Documentation"],
+    "employmentType": "Apprenticeship",
+    "salary": null,
+    "deadline": null,
+    "applyUrl": "https://in.indeed.com/viewjob?jk=f84d8f8adcdbabd2",
+    "sourceUrl": "https://in.indeed.com/viewjob?jk=f84d8f8adcdbabd2",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Individual vacancy listing describes an apprenticeship trainee position and relevant electronics qualifications. Verify the opening remains active."
+  },
+  {
+    "companyName": "TRIDENT INFOSOL",
+    "jobTitle": "Quality Inspector — PCB Assembly Inspection",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Entry-level electronics quality inspection role involving PCB assembly inspection, checking components and circuits, and maintaining quality records.",
+    "experience": "Fresher / 0–2 years",
+    "eligibility": "Diploma/BE/BTech in ECE or EEE",
+    "requiredSkills": ["PCB Assembly", "Electronics", "Analog Circuits", "Digital Circuits", "Circuit Diagrams", "Test Instruments", "Quality Documentation"],
+    "employmentType": "Full-time",
+    "salary": null,
+    "deadline": null,
+    "applyUrl": "https://in.indeed.com/viewjob?jk=d225f6240b2db4a3",
+    "sourceUrl": "https://in.indeed.com/viewjob?jk=d225f6240b2db4a3",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Individual vacancy listing specifies the PCB inspection role and accepts candidates with limited experience. Salary was not published."
+  },
+  {
+    "companyName": "Dreamfly Innovations Pvt Ltd",
+    "jobTitle": "Graduate Trainee / Management Trainee — Testing",
+    "location": "Yelahanka, Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Graduate trainee role focused on testing and engineering support, with practical exposure to battery testing and test reporting.",
+    "experience": "Fresher / graduate trainee",
+    "eligibility": "BE/BTech/Diploma in Electrical, Electronics, EEE, ECE or Mechatronics",
+    "requiredSkills": ["Battery Testing", "Battery Management Systems", "Multimeter", "Power Supply", "Test Reports", "Excel", "Electrical Fundamentals"],
+    "employmentType": "Traineeship / Full-time",
+    "salary": null,
+    "deadline": null,
+    "applyUrl": "https://in.indeed.com/viewjob?jk=905f6dedce3e9bdd",
+    "sourceUrl": "https://in.indeed.com/viewjob?jk=905f6dedce3e9bdd",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Individual vacancy listing identifies a graduate trainee/testing opportunity. Salary and deadline were not supplied."
+  }
+]
+```
+
+---
+
+# BATCH 3
+
+## A. HR CONTACTS — 8 RECORDS
+
+```json
+[
+  {
+    "hrName": "Madhusudhan Reddy",
+    "companyName": "Duarz HR Services",
+    "email": "madhusudhan.duarz@gmail.com",
+    "emailType": "public_professional_email",
+    "phone": "+91 98668 67322",
+    "location": "Bengaluru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/madhusudhan-reddy-173272281",
+    "sourceUrl": "https://in.linkedin.com/in/madhusudhan-reddy-173272281",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public recruiter profile and recruitment posts publish the contact details. Email uses a public Gmail address rather than a company domain."
+  },
+  {
+    "hrName": "Dhohini Gowda",
+    "companyName": "Mprosys Tech Solution Pvt Ltd",
+    "email": null,
+    "emailType": "not_publicly_listed",
+    "phone": null,
+    "location": "Mysuru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/dhohini-gowda-a5b06a341",
+    "sourceUrl": "https://in.linkedin.com/in/dhohini-gowda-a5b06a341",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public profile identifies Dhohini as a Senior HR Executive. No public professional email or phone was confirmed."
+  },
+  {
+    "hrName": "Rajat Joshi",
+    "companyName": "Dexian",
+    "email": "rajat.joshi2@dexian.com",
+    "emailType": "individual_professional",
+    "phone": "+91 85276 80028",
+    "location": "Bengaluru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/rajat-joshi-a97a5b232",
+    "sourceUrl": "https://in.linkedin.com/in/rajat-joshi-a97a5b232",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public recruitment post identifies the contact with Dexian and publishes the professional email and phone."
+  },
+  {
+    "hrName": "Javeriya Fathima",
+    "companyName": "Filza Group India Pvt Ltd",
+    "email": "fathimajaveriya61@gmail.com",
+    "emailType": "public_professional_email",
+    "phone": "+91 90712 17789",
+    "location": "Bengaluru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/javeriya-fathima-6363a5402",
+    "sourceUrl": "https://in.linkedin.com/in/javeriya-fathima-6363a5402",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public recruitment post identifies Javeriya as an HR/recruitment contact and publishes the email and phone. Email is not a company-domain address."
+  },
+  {
+    "hrName": "Poornima Soppimath",
+    "companyName": "Poorvi HR Consultancy",
+    "email": "hr@poorvihr.in",
+    "emailType": "shared_company_hr_mailbox",
+    "phone": "+91 98801 09288",
+    "location": "Hubballi, Karnataka",
+    "linkedinUrl": null,
+    "sourceUrl": "https://www.poorvihr.in/about.html",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Official company page identifies Ms. Poornima Soppimath in a leadership/recruitment role. Email is the shared company HR mailbox."
+  },
+  {
+    "hrName": "Nousheen Badekhan",
+    "companyName": "TJ Consulting",
+    "email": "tjconsultinghr@gmail.com",
+    "emailType": "shared_company_hr_mailbox",
+    "phone": "+91 97405 91690",
+    "location": "Hubballi, Karnataka",
+    "linkedinUrl": null,
+    "sourceUrl": "https://in.linkedin.com/in/tahseen-j-a6194939b",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public hiring post is signed by Nousheen Badekhan as HR Recruiter and publishes the shared consultancy email and phone. The LinkedIn URL is the profile where the post was shared, not a confirmed personal profile for Nousheen."
+  },
+  {
+    "hrName": "Velita Carlo",
+    "companyName": "Infomatics Corp",
+    "email": "velita@infomaticscorp.com",
+    "emailType": "individual_professional",
+    "phone": null,
+    "location": "Mangaluru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/velita-carlo-8b651619b",
+    "sourceUrl": "https://in.linkedin.com/in/velita-carlo-8b651619b",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public profile and recruitment post identify Velita as a recruiter and publish the professional company email."
+  },
+  {
+    "hrName": "Dileep Chakravardhan",
+    "companyName": "EG India",
+    "email": null,
+    "emailType": "not_publicly_listed",
+    "phone": null,
+    "location": "Mangaluru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/dileep-chakravardhan7",
+    "sourceUrl": "https://in.linkedin.com/in/dileep-chakravardhan7",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public profile identifies a Talent Acquisition professional. No publicly confirmed professional email or phone was found."
+  }
+]
+```
+
+## B. JOB VACANCIES — 8 RECORDS
+
+```json
+[
+  {
+    "companyName": "Louverline Blinds Pvt Ltd",
+    "jobTitle": "Technical Support Executive",
+    "location": "Singasandra, Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Technical coordination and support role involving reports, quotations, job cards and coordination with internal teams and customers.",
+    "experience": "Fresher",
+    "eligibility": "Candidates with technical aptitude; Electrical/Electronics background preferred",
+    "requiredSkills": ["Excel", "Basic AutoCAD", "Technical Coordination", "Reporting", "Customer Support", "Electrical Fundamentals"],
+    "employmentType": "Full-time",
+    "salary": "₹22,000–₹24,000 per month",
+    "deadline": null,
+    "applyUrl": "https://in.indeed.com/viewjob?jk=37b0ee75419cb7b9",
+    "sourceUrl": "https://in.indeed.com/viewjob?jk=37b0ee75419cb7b9",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Individual Indeed vacancy reviewed; listing describes a fresher-friendly technical support role and publishes the salary range."
+  },
+  {
+    "companyName": "CARE INFOTECH",
+    "jobTitle": "Desktop Support Engineer L1",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Entry-level desktop and IT support role involving basic hardware, operating system, printer and network troubleshooting.",
+    "experience": "Fresher",
+    "eligibility": "Entry-level candidates with basic computer hardware and troubleshooting knowledge",
+    "requiredSkills": ["Desktop Support", "Laptop Support", "Windows", "Printer Troubleshooting", "Networking Basics", "Hardware"],
+    "employmentType": "Permanent / Full-time",
+    "salary": "₹15,000–₹20,000 per month",
+    "deadline": null,
+    "applyUrl": "https://in.indeed.com/viewjob?jk=f91c5d8f8f6cba5a",
+    "sourceUrl": "https://in.indeed.com/viewjob?jk=f91c5d8f8f6cba5a",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Individual job listing describes a fresher L1 desktop support position and publishes the salary. Listing's work-setting information should be checked with the employer before publication."
+  },
+  {
+    "companyName": "MyPace Learning Private Limited",
+    "jobTitle": "Articulate Storyline 360 Developer — Fresher",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Develop interactive e-learning courses, integrate multimedia content, create quizzes and assessments, publish SCORM-compatible courses and perform quality checks.",
+    "experience": "No experience required",
+    "eligibility": "Freshers able to demonstrate interest or skills in digital learning content development",
+    "requiredSkills": ["Articulate Storyline 360", "Adobe Illustrator", "Video Editing", "Animation", "SCORM", "E-learning Content"],
+    "employmentType": "Full-time",
+    "salary": "₹2.7–₹3.6 LPA",
+    "deadline": "2027-01-01",
+    "applyUrl": "https://internshala.com/job/detail/articulate-storyline-developer-job-in-bangalore-at-mypace-learning-private-limited1796208269/",
+    "sourceUrl": "https://internshala.com/job/detail/articulate-storyline-developer-job-in-bangalore-at-mypace-learning-private-limited1796208269/",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Internshala individual vacancy details retrieved. Two openings shown; recheck the application page because the deadline is close."
+  },
+  {
+    "companyName": "Echo Booom",
+    "jobTitle": "Marketing Associate — Fresher",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Marketing role involving campaign execution, client engagement, market research, CRM tracking, lead generation and coordination with sales and operations.",
+    "experience": "No experience required",
+    "eligibility": "Candidates based in Bengaluru, as specified in the listing",
+    "requiredSkills": ["Sales", "Marketing", "Market Research", "CRM", "Client Engagement", "Lead Generation"],
+    "employmentType": "Full-time",
+    "salary": "₹3.5–₹5 LPA",
+    "deadline": "2027-01-17",
+    "applyUrl": "https://internshala.com/job/detail/fresher-marketing-associate-job-in-bangalore-at-echo-booom1797582401/",
+    "sourceUrl": "https://internshala.com/job/detail/fresher-marketing-associate-job-in-bangalore-at-echo-booom1797582401/",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Internshala individual vacancy details retrieved; ten openings shown and no experience required."
+  },
+  {
+    "companyName": "StoryYell Private Limited",
+    "jobTitle": "Inside Sales Executive — Fresher",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Inside sales and admissions counselling role involving calls with parents and students, explaining learning programmes, following up leads and maintaining sales records.",
+    "experience": "No experience required",
+    "eligibility": "Freshers; spoken Tamil is included among the listed skills",
+    "requiredSkills": ["Inside Sales", "Business Development", "Sales", "Tamil", "Lead Follow-up", "Communication"],
+    "employmentType": "Full-time",
+    "salary": "₹2.6–₹4.6 LPA",
+    "deadline": "2027-01-09",
+    "applyUrl": "https://internshala.com/job/detail/fresher-inside-sales-executive-job-in-bangalore-at-storyyell-private-limited1796884805/",
+    "sourceUrl": "https://internshala.com/job/detail/fresher-inside-sales-executive-job-in-bangalore-at-storyyell-private-limited1796884805/",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Internshala individual listing details retrieved; five openings shown. Recheck the deadline and language requirements before publishing."
+  },
+  {
+    "companyName": "Accentrix Solutions",
+    "jobTitle": "Human Resources Recruiter (Female) — Fresher",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Entry-level recruitment role involving candidate sourcing, Boolean searches, social media sourcing and end-to-end recruitment coordination.",
+    "experience": "No experience required",
+    "eligibility": "Female candidates only, as explicitly stated in the vacancy",
+    "requiredSkills": ["Recruitment", "Candidate Sourcing", "MS Office", "MS Excel", "Spoken English", "Interview Coordination"],
+    "employmentType": "Full-time",
+    "salary": "₹3–₹5 LPA; listing divides this into ₹1–₹2 LPA fixed and ₹2–₹3 LPA variable",
+    "deadline": "2027-01-17",
+    "applyUrl": "https://internshala.com/job/detail/fresher-human-resources-recruiter-female-job-in-bangalore-at-accentrix-solutions1797592021/",
+    "sourceUrl": "https://internshala.com/job/detail/fresher-human-resources-recruiter-female-job-in-bangalore-at-accentrix-solutions1797592021/",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Internshala individual listing details retrieved; twenty openings shown. Gender restriction and large variable component are explicitly disclosed and must not be hidden."
+  },
+  {
+    "companyName": "Heterize Infotech Private Limited",
+    "jobTitle": "Marketing & Exhibition — Fresher",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Exhibition and marketing role involving product demonstrations, visitor engagement, customer queries, lead information tracking and event coordination.",
+    "experience": "No experience required",
+    "eligibility": "Candidates based in Bengaluru, as stated in the listing",
+    "requiredSkills": ["Presentation", "Coordination", "Marketing", "Communication", "Customer Engagement", "Reporting"],
+    "employmentType": "Full-time",
+    "salary": "₹2.42–₹3.43 LPA",
+    "deadline": "2027-01-17",
+    "applyUrl": "https://internshala.com/job/detail/fresher-marketing-exhibition-job-in-bangalore-at-heterize-infotech-private-limited1797573792/",
+    "sourceUrl": "https://internshala.com/job/detail/fresher-marketing-exhibition-job-in-bangalore-at-heterize-infotech-private-limited1797573792/",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Internshala individual listing details retrieved; two openings shown and no experience required."
+  },
+  {
+    "companyName": "GroovyIntern Edutech",
+    "jobTitle": "Academic Counsellor — Fresher",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Student counselling and business development role involving course guidance, student engagement, marketing coordination and enrolment support.",
+    "experience": "No experience required",
+    "eligibility": "Freshers with good communication and interest in education, sales or marketing",
+    "requiredSkills": ["Sales", "Marketing", "Communication", "Student Counselling", "Sales Strategy", "Relationship Building"],
+    "employmentType": "Full-time",
+    "salary": "₹5–₹8.5 LPA; listing divides this into ₹4–₹7 LPA fixed and ₹1–₹1.5 LPA variable",
+    "deadline": "2027-01-15",
+    "applyUrl": "https://internshala.com/job/detail/fresher-academic-counsellor-job-in-bangalore-at-groovyintern-edutech1797412655/",
+    "sourceUrl": "https://internshala.com/job/detail/fresher-academic-counsellor-job-in-bangalore-at-groovyintern-edutech1797412655/",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Internshala individual listing details retrieved; twenty openings shown. Published salary includes a variable component."
+  }
+]
+```
+
+---
+
+# BATCH 4
+
+## A. HR CONTACTS — 9 RECORDS
+
+```json
+[
+  {
+    "hrName": "Prajwal Kumar RP",
+    "companyName": "myG",
+    "email": null,
+    "emailType": "not_publicly_listed",
+    "phone": null,
+    "location": "Mangaluru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/prajwal-kumar-rp",
+    "sourceUrl": "https://in.linkedin.com/in/prajwal-kumar-rp",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public profile identifies an HR professional associated with myG. No publicly confirmed professional email or phone was found."
+  },
+  {
+    "hrName": "Abhay Kumar",
+    "companyName": "Balaji Hospitals",
+    "email": "abhaykumar4000@gmail.com",
+    "emailType": "public_professional_email",
+    "phone": "+91 99018 44490",
+    "location": "Hubballi, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/abhay-kumar-2b27798b",
+    "sourceUrl": "https://in.linkedin.com/in/abhay-kumar-2b27798b",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public HR/recruitment profile and older hospital hiring contact post publish the email and phone. Confirm current employment association before outreach."
+  },
+  {
+    "hrName": "Mallikarjuna Mallu",
+    "companyName": "Inspiration Manpower Consultancy",
+    "email": "mallik@inspirationmanpower.co.in",
+    "emailType": "individual_professional",
+    "phone": "+91 72590 27282",
+    "location": "Bengaluru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/company/inspiration-manpower-consultancy-pvt-ltd-",
+    "sourceUrl": "https://in.linkedin.com/company/inspiration-manpower-consultancy-pvt-ltd-",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Recent recruitment posts identify Mallikarjuna Mallu as a recruitment contact and publish the professional email and phone. LinkedIn URL is the company profile, not a confirmed personal profile."
+  },
+  {
+    "hrName": "Jahnavi Bhalodia",
+    "companyName": "People Gamut HR Solutions",
+    "email": "jahnavi@peoplegamut.com",
+    "emailType": "individual_professional",
+    "phone": null,
+    "location": "Mangaluru, Karnataka",
+    "linkedinUrl": null,
+    "sourceUrl": "https://contactout.com/jahnavi-bhalodia-71897",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public recruitment material and professional directory identify Jahnavi as an Associate Technical Recruiter and publish this company email. Phone was not publicly confirmed."
+  },
+  {
+    "hrName": "Amrita Vincent",
+    "companyName": "Trane Technologies",
+    "email": null,
+    "emailType": "not_publicly_listed",
+    "phone": null,
+    "location": "Mangaluru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/amritavincent",
+    "sourceUrl": "https://in.linkedin.com/in/amritavincent",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public profile identifies a Senior Talent Acquisition Consultant. No publicly confirmed professional email or phone was found."
+  },
+  {
+    "hrName": "Shraddha B",
+    "companyName": "REQS Technologies India Pvt Ltd",
+    "email": null,
+    "emailType": "not_publicly_listed",
+    "phone": null,
+    "location": "Mangaluru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/shraddha-b-463065226",
+    "sourceUrl": "https://in.linkedin.com/in/shraddha-b-463065226",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public profile identifies a Talent Acquisition Specialist associated with REQS Technologies. No publicly confirmed professional email or phone was found."
+  },
+  {
+    "hrName": "Vidhi Sangvi",
+    "companyName": "People Gamut HR Solutions",
+    "email": "vidhi@peoplegamut.com",
+    "emailType": "individual_professional",
+    "phone": null,
+    "location": "Mangaluru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/vidhi-sangvi-643766331",
+    "sourceUrl": "https://in.linkedin.com/in/vidhi-sangvi-643766331",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public Technical Recruiter profile and hiring post publish the professional company email."
+  },
+  {
+    "hrName": "Pooja Shridhar",
+    "companyName": "People Gamut HR Solutions",
+    "email": null,
+    "emailType": "not_publicly_listed",
+    "phone": null,
+    "location": "Mangaluru, Karnataka",
+    "linkedinUrl": "https://in.linkedin.com/in/poojashridhar",
+    "sourceUrl": "https://in.linkedin.com/in/poojashridhar",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public profile identifies a recruitment professional associated with People Gamut. No publicly confirmed individual email or phone was found."
+  },
+  {
+    "hrName": "Shasmitha Sudhakar",
+    "companyName": "NDHR Technologies Pvt Ltd",
+    "email": "Shasmitha@ndhrtech.com",
+    "emailType": "individual_professional",
+    "phone": "+91 77082 69338",
+    "location": "Bengaluru, Karnataka",
+    "linkedinUrl": null,
+    "sourceUrl": "https://in.linkedin.com/in/jambula-adarsh-reddy-611aa7320",
+    "verificationDate": "2026-12-19",
+    "verificationNote": "Public recruitment post names Shasmitha Sudhakar as the author/contact and publishes her company email and phone. Source URL is the profile where the post was shared, not a verified personal LinkedIn profile for Shasmitha."
+  }
+]
+```
+
+## B. JOB VACANCIES — 9 RECORDS
+
+```json
+[
+  {
+    "companyName": "Trade Brains",
+    "jobTitle": "Multimedia Designer — Fresher",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Create motion graphics, animations, educational video assets, YouTube content, social media reels, webinars and marketing creatives.",
+    "experience": "No experience required",
+    "eligibility": "Freshers with design and multimedia skills",
+    "requiredSkills": ["Adobe Photoshop", "Adobe Illustrator", "Premiere Pro", "After Effects", "Typography", "Animation", "Motion Graphics", "Video Editing"],
+    "employmentType": "Full-time",
+    "salary": "₹3.6–₹4.2 LPA",
+    "deadline": "2027-01-15",
+    "applyUrl": "https://internshala.com/job/detail/fresher-multimedia-designer-job-in-bangalore-at-trade-brains1797400484/",
+    "sourceUrl": "https://internshala.com/job/detail/fresher-multimedia-designer-job-in-bangalore-at-trade-brains1797400484/",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Internshala individual vacancy details retrieved; two openings shown."
+  },
+  {
+    "companyName": "Goodgudi",
+    "jobTitle": "Graphic Designer — Fresher",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Design marketing and promotional materials, packaging and product designs, social media creatives and brand communication assets.",
+    "experience": "No experience required",
+    "eligibility": "Freshers with a design portfolio; portfolio submission is required",
+    "requiredSkills": ["Adobe Photoshop", "Adobe Illustrator", "Canva", "CorelDRAW", "Typography", "Graphic Design", "Visual Design"],
+    "employmentType": "Internship / Fresher role as described in listing",
+    "salary": "₹2.4–₹3 LPA",
+    "deadline": "2027-01-17",
+    "applyUrl": "https://internshala.com/job/detail/fresher-graphic-designer-job-in-bangalore-at-goodgudi1797431590/",
+    "sourceUrl": "https://internshala.com/job/detail/fresher-graphic-designer-job-in-bangalore-at-goodgudi1797431590/",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Internshala individual listing details retrieved; five openings shown. The posting says applications without a portfolio will not be considered."
+  },
+  {
+    "companyName": "SkillLevel",
+    "jobTitle": "Business Operations Executive — Fresher",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Business operations role supporting lead generation, college student engagement, career counselling, sales initiatives, meetings and follow-ups.",
+    "experience": "No experience required",
+    "eligibility": "Freshers with communication and coordination skills",
+    "requiredSkills": ["Lead Generation", "Problem Solving", "Research", "Analytics", "Sales", "Interpersonal Skills", "Communication"],
+    "employmentType": "Full-time",
+    "salary": "₹4.5 LPA; listing states ₹3 LPA fixed and ₹1.5 LPA variable",
+    "deadline": "2027-01-17",
+    "applyUrl": "https://internshala.com/job/detail/fresher-business-operations-executive-job-in-bangalore-at-skilllevel1797584415/",
+    "sourceUrl": "https://internshala.com/job/detail/fresher-business-operations-executive-job-in-bangalore-at-skilllevel1797584415/",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Internshala individual listing details retrieved; ten openings shown. Variable pay is part of the stated compensation."
+  },
+  {
+    "companyName": "Beyond Odds Technologies Private Limited",
+    "jobTitle": "Inside Sales Executive — Fresher",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Inside sales role involving inbound/outbound calls with students and parents, explaining courses, lead follow-up, admission conversion and customer relationships.",
+    "experience": "No experience required",
+    "eligibility": "Freshers with communication skills; Kannada, Hindi and English are listed skills",
+    "requiredSkills": ["Lead Generation", "Inside Sales", "English", "Hindi", "Kannada", "Sales", "Communication"],
+    "employmentType": "Full-time",
+    "salary": "₹2.5–₹3 LPA",
+    "deadline": "2027-01-16",
+    "applyUrl": "https://internshala.com/job/detail/fresher-inside-sales-executive-job-in-bangalore-at-beyond-odds-technologies-private-limited1797503966/",
+    "sourceUrl": "https://internshala.com/job/detail/fresher-inside-sales-executive-job-in-bangalore-at-beyond-odds-technologies-private-limited1797503966/",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Internshala individual vacancy details retrieved; ten openings shown."
+  },
+  {
+    "companyName": "Trade Brains",
+    "jobTitle": "Business Development Executive (Sales) — Fresher",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Customer-focused sales role involving lead generation, cold calling, client engagement, follow-up, relationship management and sales reporting.",
+    "experience": "No experience required",
+    "eligibility": "Freshers with sales and communication interest",
+    "requiredSkills": ["Cold Calling", "MS Excel", "Client Relationship", "English", "Hindi", "Negotiation", "Sales"],
+    "employmentType": "Full-time",
+    "salary": "₹3.4–₹3.6 LPA",
+    "deadline": "2027-01-16",
+    "applyUrl": "https://internshala.com/job/detail/fresher-business-development-executive-sales-job-in-bangalore-at-trade-brains1797488530/",
+    "sourceUrl": "https://internshala.com/job/detail/fresher-business-development-executive-sales-job-in-bangalore-at-trade-brains1797488530/",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Internshala individual listing details retrieved; three openings shown."
+  },
+  {
+    "companyName": "Samahitha Research Soulutions",
+    "jobTitle": "Junior Social Media Marketing Specialist — Fresher",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Support social media content calendars, write captions, schedule posts, respond to basic messages, monitor engagement and prepare simple performance observations.",
+    "experience": "No experience required",
+    "eligibility": "Freshers with written English and interest in social media platforms",
+    "requiredSkills": ["Social Media Marketing", "Facebook", "Instagram", "Creative Writing", "English", "Content Planning", "Basic Analytics"],
+    "employmentType": "Full-time",
+    "salary": "₹2–₹2.2 LPA",
+    "deadline": "2027-01-16",
+    "applyUrl": "https://internshala.com/job/detail/fresher-junior-social-media-marketing-specialist-job-in-bangalore-at-samahitha-research-soulutions1797495295/",
+    "sourceUrl": "https://internshala.com/job/detail/fresher-junior-social-media-marketing-specialist-job-in-bangalore-at-samahitha-research-soulutions1797495295/",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Internshala individual vacancy details retrieved; five openings shown."
+  },
+  {
+    "companyName": "Trade Brains",
+    "jobTitle": "Investment Sales Executive — Fresher",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Sales role involving explaining subscription-based investment research services, product demonstrations, customer enquiries, lead follow-up and subscription conversion.",
+    "experience": "No experience required",
+    "eligibility": "Freshers with interest in financial markets, investing and customer communication",
+    "requiredSkills": ["Sales", "Negotiation", "Finance", "Business Development", "Stock Market Basics", "Investing", "Communication", "CRM"],
+    "employmentType": "Full-time",
+    "salary": "₹3.8–₹4 LPA",
+    "deadline": "2027-01-16",
+    "applyUrl": "https://internshala.com/job/detail/fresher-investment-sales-executive-job-in-bangalore-at-trade-brains1797487761/",
+    "sourceUrl": "https://internshala.com/job/detail/fresher-investment-sales-executive-job-in-bangalore-at-trade-brains1797487761/",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Internshala individual vacancy details retrieved; two openings shown. This is a sales role, not an investment analyst role."
+  },
+  {
+    "companyName": "Vatska MedTech",
+    "jobTitle": "Junior Field Sales Executive — Fresher",
+    "location": "Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Field sales role involving client visits, product introductions, customer discussions, follow-ups and maintaining visit and lead records.",
+    "experience": "No experience required",
+    "eligibility": "Freshers with spoken English and willingness to undertake field visits",
+    "requiredSkills": ["English", "Sales", "Field Sales", "Client Engagement", "Follow-up", "Record Keeping"],
+    "employmentType": "Full-time",
+    "salary": "₹2.4–₹3.15 LPA",
+    "deadline": "2027-01-15",
+    "applyUrl": "https://internshala.com/job/detail/fresher-junior-field-sales-executive-job-in-bangalore-at-vatska-medtech1797419133/",
+    "sourceUrl": "https://internshala.com/job/detail/fresher-junior-field-sales-executive-job-in-bangalore-at-vatska-medtech1797419133/",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Internshala individual listing details retrieved; two openings shown. Role requires client visits."
+  },
+  {
+    "companyName": "Logica Infotech Services Private Limited",
+    "jobTitle": "Non-Voice Process Executive",
+    "location": "Yelahanka, Bengaluru, Karnataka",
+    "district": "Bengaluru Urban",
+    "description": "Entry-level support role involving email/chat-based customer communication and data entry or information processing.",
+    "experience": "Fresher",
+    "eligibility": "Freshers able to handle written communication and basic computer work",
+    "requiredSkills": ["Email Support", "Chat Support", "Data Entry", "Typing", "Basic Computer Skills", "Written Communication"],
+    "employmentType": "Part-time / Full-time options stated in listing",
+    "salary": "₹16,000–₹32,000 per month",
+    "deadline": null,
+    "applyUrl": "https://in.indeed.com/viewjob?jk=a0db186a0cc63b89",
+    "sourceUrl": "https://in.indeed.com/viewjob?jk=a0db186a0cc63b89",
+    "verificationDate": "2026-12-19",
+    "status": "appears_open_on_research_date",
+    "verificationNote": "Individual Indeed listing states fresher eligibility and publishes a salary range. Confirm work hours and role type with the employer."
+  }
+]
+```
+
+---
+
+# FINAL BATCH COUNTS
+
+| Batch | HR contacts | Job vacancies | Total |
+|---|---:|---:|---:|
+| Batch 2 | 8 | 8 | 16 |
+| Batch 3 | 8 | 8 | 16 |
+| Batch 4 | 9 | 9 | 18 |
+| **Total added** | **25** | **25** | **50** |
+
+# DATA QUALITY RULES
+
+- `individual_professional`: a public professional email explicitly associated with the named person.
+- `public_professional_email`: publicly published email, but not necessarily an employer-domain address.
+- `shared_company_hr_mailbox`: shared mailbox; do not display it as the person's individual email.
+- `not_publicly_listed`: no public email or phone was confirmed. Use the LinkedIn profile as the contact route.
+- `appears_open_on_research_date`: the listing appeared available on the research date but still requires a final application-page check.
+- `secondary_listing_needs_employer_confirmation`: a secondary source was found, but the employer's own vacancy page needs to confirm it.
+
+Do not turn any of these labels into stronger claims than the evidence supports.
+
+# CODEX ACTION
+
+Retain Batches 2, 3 and 4 with Batch 1 in the project context. Do not import anything yet.
+
+Before the final import:
+1. Compare every record with the existing MongoDB data and all four batches.
+2. Deduplicate by normalized company + job title + location for jobs, and normalized name + company for HR contacts.
+3. Keep different vacancies at the same company if they are genuinely different roles.
+4. Preserve null values and source URLs.
+5. Do not reject an HR contact merely because their public email is unavailable; preserve their LinkedIn contact route.
+6. Do not treat shared HR inboxes as individual email addresses.
+7. Do not activate expired or closed job listings.
+8. Report duplicate records and records requiring a fresh status check.
+9. Do not run the importer until I provide the final instruction.
+
+Wait for my final import prompt.

@@ -1,0 +1,276 @@
+import './setup.js'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import request from 'supertest'
+import app from '../src/app.js'
+import { ACCESS_COOKIE, hashSecret } from '../src/http/auth.js'
+import { AuthSession } from '../src/models/AuthSession.js'
+import { AuditLog } from '../src/models/AuditLog.js'
+import { CareerRoadmap, SkillRoadmap } from '../src/models/Roadmap.js'
+import { RoadmapConnection } from '../src/models/RoadmapConnection.js'
+import { RoadmapTopic } from '../src/models/RoadmapTopic.js'
+import { LearningResource } from '../src/models/LearningResource.js'
+import { PasswordResetToken } from '../src/models/PasswordResetToken.js'
+import { StudentProfile } from '../src/models/StudentProfile.js'
+import { StudentTopicProgress } from '../src/models/StudentTopicProgress.js'
+import { User } from '../src/models/User.js'
+import { hashPassword } from '../src/services/passwords.js'
+
+const resetCapture=vi.hoisted(()=>({token:'',contactMessage:null as null|{name:string;email:string;subject:string;message:string},contactConfigured:true,contactFailure:false}))
+vi.mock('../src/services/mailer.js',()=>({
+    getSmtpFailureMetadata:()=>({}),
+  isMailerConfigured:()=>true,
+  sendPasswordResetEmail:async(_email:string,token:string)=>{resetCapture.token=token},
+  isContactMailerConfigured:()=>resetCapture.contactConfigured,
+  sendContactEmail:async(message:{name:string;email:string;subject:string;message:string})=>{resetCapture.contactMessage=message;if(resetCapture.contactFailure)throw new Error('test SMTP failure')},
+}))
+
+type StudentInput={fullName?:string;email?:string;mobile?:string;collegeName?:string;password?:string;role?:string}
+const studentDefaults={fullName:'Rohith Student',email:'student@example.test',mobile:'+91 98765 43210',collegeName:'Karnataka Institute',password:'student-pass-2026'}
+async function makeStudent(input:StudentInput={}){
+  const agent=request.agent(app)
+  const response=await agent.post('/api/v1/auth/register').send({...studentDefaults,...input})
+  return {agent,response}
+}
+async function makeAdmin(email='admin@example.test'){
+  const password='admin-pass-2026'
+  await User.create({fullName:'KALIKE Admin',email,mobile:'',passwordHash:await hashPassword(password),role:'admin'})
+  const agent=request.agent(app)
+  const response=await agent.post('/api/v1/auth/admin/login').send({email,password})
+  return {agent,response}
+}
+app.set('trust proxy',1)
+const fromIp=(ip:string)=>({post:(path:string)=>request(app).post(path).set('X-Forwarded-For',ip)})
+const jobPayload={company:'Example Systems',title:'Graduate Software Engineer',description:'Build and maintain internal web services.',eligibility:'Bachelor degree or final-year student.',requiredSkills:['TypeScript','SQL'],district:'Bengaluru Urban',city:'Bengaluru',industry:'Technology',experience:'Fresher',employmentType:'Full-time',salary:'',deadline:null,applicationUrl:'https://example.test/careers/graduate-engineer',source:'https://example.test/careers/graduate-engineer',verified:false,verificationDate:null,status:'active',published:false}
+
+describe('KALIKE API',()=>{
+  beforeEach(()=>{resetCapture.token='';resetCapture.contactMessage=null;resetCapture.contactConfigured=true;resetCapture.contactFailure=false})
+
+  it('keeps student and admin failed-login counters independent',async()=>{
+    const student={...studentDefaults,email:'independent-student@example.test'}
+    await makeStudent(student)
+    const adminEmail='independent-admin@example.test'
+    const adminPassword='admin-pass-2026'
+    await User.create({fullName:'KALIKE Admin',email:adminEmail,mobile:'',passwordHash:await hashPassword(adminPassword),role:'admin'})
+
+    const studentIp='203.0.113.41'
+    await fromIp(studentIp).post('/api/v1/auth/login').send({email:student.email,password:'incorrect-password'}).expect(401)
+    await fromIp(studentIp).post('/api/v1/auth/login').send({email:student.email,password:'incorrect-password'}).expect(401)
+    const studentLimited=await fromIp(studentIp).post('/api/v1/auth/login').send({email:student.email,password:'incorrect-password'}).expect(429)
+    expect(studentLimited.headers['retry-after']).toBeDefined()
+    expect(studentLimited.body.error.retryAfterSeconds).toBeGreaterThan(0)
+    await fromIp(studentIp).post('/api/v1/auth/admin/login').send({email:adminEmail,password:adminPassword}).expect(200)
+
+    const adminIp='203.0.113.42'
+    await fromIp(adminIp).post('/api/v1/auth/admin/login').send({email:adminEmail,password:'incorrect-password'}).expect(401)
+    await fromIp(adminIp).post('/api/v1/auth/admin/login').send({email:adminEmail,password:'incorrect-password'}).expect(401)
+    await fromIp(adminIp).post('/api/v1/auth/admin/login').send({email:adminEmail,password:'incorrect-password'}).expect(429)
+    await fromIp(adminIp).post('/api/v1/auth/login').send({email:student.email,password:student.password}).expect(200)
+  })
+
+  it('clears a login failure allowance after successful authentication',async()=>{
+    const student={...studentDefaults,email:'reset-limit-student@example.test'}
+    await makeStudent(student)
+    const ip='203.0.113.43'
+    await fromIp(ip).post('/api/v1/auth/login').send({email:student.email,password:'incorrect-password'}).expect(401)
+    await fromIp(ip).post('/api/v1/auth/login').send({email:student.email,password:student.password}).expect(200)
+    await fromIp(ip).post('/api/v1/auth/login').send({email:student.email,password:'incorrect-password'}).expect(401)
+    await fromIp(ip).post('/api/v1/auth/login').send({email:student.email,password:'incorrect-password'}).expect(401)
+    await fromIp(ip).post('/api/v1/auth/login').send({email:student.email,password:'incorrect-password'}).expect(429)
+  })
+
+  it('keeps registration and password reset throttles separate from login failures',async()=>{
+    const student={...studentDefaults,email:'rate-independent-student@example.test'}
+    await makeStudent(student)
+    const ip='203.0.113.46'
+    for(let attempt=0;attempt<3;attempt+=1){
+      const response=await fromIp(ip).post('/api/v1/auth/login').send({email:student.email,password:'incorrect-password'})
+      expect(response.status).toBe(attempt<2?401:429)
+    }
+    await fromIp(ip).post('/api/v1/auth/forgot-password').send({email:student.email}).expect(202)
+    await fromIp(ip).post('/api/v1/auth/register').send({...studentDefaults,email:'rate-independent-new@example.test'}).expect(201)
+  })
+
+  it('expires login failure limits at the end of the cooldown window',async()=>{
+    const ip='203.0.113.44'
+    const payload={email:'missing@example.test',password:'incorrect-password'}
+    await fromIp(ip).post('/api/v1/auth/login').send(payload).expect(401)
+    await fromIp(ip).post('/api/v1/auth/login').send(payload).expect(401)
+    await fromIp(ip).post('/api/v1/auth/login').send(payload).expect(429)
+    await new Promise((resolve)=>setTimeout(resolve,15_100))
+    await fromIp(ip).post('/api/v1/auth/login').send(payload).expect(401)
+  })
+
+  it('registers students only, rejects duplicate email, restores sessions and invalidates logout tokens',async()=>{
+    const {agent,response}=await makeStudent({role:'admin'})
+    expect(response.status).toBe(201)
+    expect(response.body.data.user.role).toBe('student')
+    expect(response.body.data.user.passwordHash).toBeUndefined()
+    const cookies=response.headers['set-cookie'] as string[]
+    const oldAccess=cookies.find((cookie)=>cookie.startsWith(`${ACCESS_COOKIE}=`))!.split(';')[0]!
+    expect(cookies.find((cookie)=>cookie.startsWith(`${ACCESS_COOKIE}=`))).toContain('HttpOnly')
+    await request(app).post('/api/v1/auth/register').send(studentDefaults).expect(409)
+    await request(app).post('/api/v1/auth/login').send({email:studentDefaults.email,password:'incorrect-password'}).expect(401)
+    const me=await agent.get('/api/v1/auth/me').expect(200)
+    expect(me.body.data.user.email).toBe(studentDefaults.email)
+    expect(me.body.data.profile.education[0].school).toBe(studentDefaults.collegeName)
+    await agent.post('/api/v1/auth/logout').expect(200)
+    await agent.get('/api/v1/auth/me').expect(401)
+    await request(app).get('/api/v1/auth/me').set('Cookie',oldAccess).expect(401)
+    await request(app).post('/api/v1/auth/refresh').expect(401)
+    expect(await AuthSession.countDocuments()).toBe(0)
+  })
+
+  it('sends generic reset responses and consumes reset tokens once while ending prior sessions',async()=>{
+    const {agent,response}=await makeStudent()
+    const cookies=response.headers['set-cookie'] as string[]
+    const accessCookie=cookies.find((cookie)=>cookie.startsWith(`${ACCESS_COOKIE}=`))?.split(';')[0]
+    const known=await agent.post('/api/v1/auth/forgot-password').send({email:studentDefaults.email}).expect(202)
+    const unknown=await request(app).post('/api/v1/auth/forgot-password').send({email:'nobody@example.test'}).expect(202)
+    expect(known.body.data).toEqual(unknown.body.data)
+    expect(resetCapture.token).toHaveLength(43)
+    expect(await PasswordResetToken.exists({tokenHash:hashSecret(resetCapture.token)})).not.toBeNull()
+    expect(JSON.stringify(known.body)).not.toContain(resetCapture.token)
+    await agent.post('/api/v1/auth/reset-password').send({token:resetCapture.token,password:'new-student-pass-2026'}).expect(200)
+    const usedReset=await PasswordResetToken.findOne({tokenHash:hashSecret(resetCapture.token)}).lean()
+    expect(usedReset).not.toBeNull()
+    expect(usedReset?.usedAt).not.toBeNull()
+    await request(app).post('/api/v1/auth/reset-password').send({token:resetCapture.token,password:'another-student-pass-2026'}).expect(400)
+    const resetLoginIp='203.0.113.45'
+    await fromIp(resetLoginIp).post('/api/v1/auth/login').send({email:studentDefaults.email,password:studentDefaults.password}).expect(401)
+    if(accessCookie)await request(app).get('/api/v1/auth/me').set('Cookie',accessCookie).expect(401)
+    await fromIp(resetLoginIp).post('/api/v1/auth/login').send({email:studentDefaults.email,password:'new-student-pass-2026'}).expect(200)
+    expect(await AuthSession.countDocuments()).toBe(1)
+  })
+
+  it('rejects expired password reset tokens',async()=>{
+    await makeStudent()
+    await request(app).post('/api/v1/auth/forgot-password').send({email:studentDefaults.email}).expect(202)
+    await PasswordResetToken.updateOne({tokenHash:hashSecret(resetCapture.token)},{$set:{expiresAt:new Date(Date.now()-60_000)}})
+    await request(app).post('/api/v1/auth/reset-password').send({token:resetCapture.token,password:'replacement-pass-2026'}).expect(400)
+  })
+
+  it('reads and updates profile data with student-level isolation',async()=>{
+    const first=await makeStudent({email:'first@example.test'})
+    const second=await makeStudent({email:'second@example.test',fullName:'Second Student'})
+    await first.agent.patch('/api/v1/profiles/me').send({fullName:'Updated Student',headline:'Aspiring engineer',city:'Mysuru',skills:['JavaScript','SQL'],education:[{school:'Mysuru College',degree:'BSc',branch:'Computer Science',graduationYear:2027,district:'Mysuru'}],careerPreferences:{role:'Frontend Developer',location:'Mysuru',type:'Internship'}}).expect(200)
+    const mine=await first.agent.get('/api/v1/profiles/me').expect(200)
+    const theirs=await second.agent.get('/api/v1/profiles/me').expect(200)
+    expect(mine.body.data.headline).toBe('Aspiring engineer')
+    expect(mine.body.data.skills).toEqual(['JavaScript','SQL'])
+    expect(mine.body.data.education[0].graduationYear).toBe(2027)
+    expect(theirs.body.data.headline).toBe('')
+    expect(theirs.body.data.skills).toEqual([])
+    expect(await StudentProfile.countDocuments()).toBe(2)
+  })
+
+  it('validates private resume uploads and allows only the owner to download or delete',async()=>{
+    const owner=await makeStudent({email:'resume-owner@example.test'})
+    const other=await makeStudent({email:'resume-other@example.test'})
+    const invalid=await owner.agent.post('/api/v1/resumes').attach('resume',Buffer.from('not a pdf'),'fake.pdf').expect(415)
+    expect(invalid.body.error.code).toBe('RESUME_SIGNATURE_INVALID')
+    const pdf=Buffer.from('%PDF-1.7\nKALIKE private resume bytes\n')
+    const uploaded=await owner.agent.post('/api/v1/resumes').attach('resume',pdf,{filename:'my-resume.pdf',contentType:'application/pdf'}).expect(201)
+    expect(uploaded.body.data.fileName).toBe('my-resume.pdf')
+    expect(JSON.stringify(uploaded.body)).not.toContain('storageKey')
+    await owner.agent.get('/api/v1/resumes/me/download').expect(200).expect('content-type','application/pdf')
+    await other.agent.get('/api/v1/resumes/me/download').expect(404)
+    await other.agent.delete('/api/v1/resumes/me').expect(200)
+    expect(await User.countDocuments()).toBe(2)
+    await owner.agent.delete('/api/v1/resumes/me').expect(200)
+    await owner.agent.get('/api/v1/resumes/me').expect(404)
+  })
+
+  it('returns shared canonical topics and the same manually selected progress across skill and career roadmaps',async()=>{
+    const {agent}=await makeStudent({email:'roadmap-student@example.test'})
+    const javascript=await RoadmapTopic.create({canonicalId:'javascript',title:'JavaScript',description:'Program web logic.',learningObjectives:'Functions and async code.',whyItMatters:'It powers web application behavior.',prerequisiteIds:[],exercise:'Filter a list.',project:'Build a task tracker.'})
+    const integration=await RoadmapTopic.create({canonicalId:'fullstack-integration',title:'Full Stack Integration',description:'Connect client and service.',learningObjectives:'API integration and error handling.',whyItMatters:'Applications have multiple layers.',prerequisiteIds:['javascript'],exercise:'Handle an API error.',project:'Connect an app to an API.'})
+    const documentation=await LearningResource.create({canonicalTopicId:'javascript',kind:'documentation',label:'MDN JavaScript',url:'https://developer.mozilla.org/en-US/docs/Web/JavaScript'})
+    javascript.resourceIds.push(documentation._id);await javascript.save()
+    const front=await CareerRoadmap.create({slug:'frontend-developer',title:'Frontend Developer',description:'Build web interfaces.',category:'Engineering',topicCount:1,topicRefs:[{kind:'topic',refId:javascript._id,canonicalId:'javascript',order:0}]})
+    const back=await CareerRoadmap.create({slug:'backend-developer',title:'Backend Developer',description:'Build services.',category:'Engineering',topicCount:1,topicRefs:[{kind:'topic',refId:javascript._id,canonicalId:'javascript',order:0}]})
+    await SkillRoadmap.create({slug:'javascript',title:'JavaScript',description:'Learn JavaScript.',category:'Programming',topicCount:1,topicRefs:[{kind:'topic',refId:javascript._id,canonicalId:'javascript',order:0}]})
+    const fullstack=await CareerRoadmap.create({slug:'full-stack-developer',title:'Full Stack Developer',description:'Connect frontend and backend.',category:'Engineering',topicCount:1,topicRefs:[{kind:'roadmap',refId:front._id,canonicalId:'frontend-developer',order:0},{kind:'roadmap',refId:back._id,canonicalId:'backend-developer',order:1},{kind:'topic',refId:integration._id,canonicalId:'fullstack-integration',order:2}]})
+    await RoadmapConnection.create([{roadmapSlug:'full-stack-developer',sourceRef:'root',targetRef:'path:frontend-developer',relation:'branch',order:0},{roadmapSlug:'full-stack-developer',sourceRef:'root',targetRef:'path:backend-developer',relation:'branch',order:1}])
+    expect(fullstack.topicRefs.filter((entry)=>entry.kind==='topic').map((entry)=>entry.canonicalId)).toEqual(['fullstack-integration'])
+    const fullstackResponse=await agent.get('/api/v1/roadmaps/full-stack-developer').expect(200)
+    expect(fullstackResponse.body.data.entries.slice(0,2).map((entry:{title:string})=>entry.title)).toEqual(['Frontend Developer','Backend Developer'])
+    const careerResponse=await agent.get('/api/v1/roadmaps/frontend-developer').expect(200)
+    const skillResponse=await agent.get('/api/v1/roadmaps/javascript').expect(200)
+    expect(careerResponse.body.data.entries[0].topic.canonicalId).toBe('javascript')
+    expect(skillResponse.body.data.entries[0].topic.canonicalId).toBe('javascript')
+    expect(skillResponse.body.data.entries[0].topic.resources[0].url).toBe(documentation.url)
+    await agent.put('/api/v1/progress/topics/javascript').send({status:'completed'}).expect(200)
+    const careerProgress=await agent.get('/api/v1/progress/roadmaps/frontend-developer').expect(200)
+    const skillProgress=await agent.get('/api/v1/progress/roadmaps/javascript').expect(200)
+    expect(careerProgress.body.data.entries[0].status).toBe('completed')
+    expect(skillProgress.body.data.entries[0].status).toBe('completed')
+    expect(careerProgress.body.data.percentage).toBe(100)
+    const isolated=await makeStudent({email:'isolated-progress@example.test'})
+    const isolatedProgress=await isolated.agent.get('/api/v1/progress/roadmaps/javascript').expect(200)
+    expect(isolatedProgress.body.data.entries[0].status).toBe('locked')
+    expect(await StudentTopicProgress.countDocuments()).toBe(1)
+  })
+
+  it('enforces admin roles and supports verified job CRUD with audit records',async()=>{
+    const student=await makeStudent({email:'jobs-student@example.test'})
+    const admin=await makeAdmin()
+    await student.agent.get('/api/v1/jobs/admin').expect(403)
+    await student.agent.get('/api/v1/admin/dashboard').expect(403)
+    const created=await admin.agent.post('/api/v1/jobs/admin').send(jobPayload).expect(201)
+    const id=created.body.data.id as string
+    expect(created.body.data.source).toBe(jobPayload.source)
+    expect(created.body.data.published).toBe(false)
+    await request(app).get('/api/v1/jobs').expect(200).expect((response)=>expect(response.body.data).toHaveLength(0))
+    await admin.agent.patch(`/api/v1/jobs/admin/${id}/verification`).send({verified:true,verificationDate:new Date().toISOString()}).expect(200)
+    await admin.agent.patch(`/api/v1/jobs/admin/${id}/publish`).send({published:true}).expect(200)
+    const publicJobs=await request(app).get('/api/v1/jobs?q=Graduate').expect(200)
+    expect(publicJobs.body.data).toHaveLength(1)
+    expect(publicJobs.body.data[0].url).toBe(jobPayload.applicationUrl)
+    await admin.agent.patch(`/api/v1/jobs/admin/${id}/status`).send({status:'closed'}).expect(200)
+    await request(app).get('/api/v1/jobs').expect(200).expect((response)=>expect(response.body.data).toHaveLength(0))
+    await admin.agent.delete(`/api/v1/jobs/admin/${id}`).expect(200)
+    expect(await JobListingCount()).toBe(0)
+    expect(await AuditLog.countDocuments()).toBeGreaterThanOrEqual(4)
+    const dashboard=await admin.agent.get('/api/v1/admin/dashboard').expect(200)
+    expect(dashboard.body.data.counts.jobs).toBe(0)
+  })
+
+  it('keeps unverified HR contacts private and supports search, filtering, edits and deletion',async()=>{
+    const student=await makeStudent({email:'hr-student@example.test'})
+    const admin=await makeAdmin('hr-admin@example.test')
+    await student.agent.post('/api/v1/hr/admin').send({}).expect(403)
+    const payload={name:'Asha Rao',company:'Example Systems',phone:'',email:'asha@example.test',district:'Mysuru',verificationSource:'https://example.test/company/team',verified:false}
+    const created=await admin.agent.post('/api/v1/hr/admin').send(payload).expect(201)
+    const id=created.body.data.id as string
+    await request(app).get('/api/v1/hr').expect(200).expect((response)=>expect(response.body.data).toHaveLength(0))
+    await admin.agent.put(`/api/v1/hr/admin/${id}`).send({...payload,phone:'+91 90000 12345',verified:true}).expect(200)
+    const publicList=await request(app).get('/api/v1/hr?q=Asha&district=Mysuru').expect(200)
+    expect(publicList.body.data).toHaveLength(1)
+    expect(publicList.body.data[0].phone).toBe('+91 90000 12345')
+    expect(publicList.body.data[0].email).toBe('asha@example.test')
+    await admin.agent.delete(`/api/v1/hr/admin/${id}`).expect(200)
+    await request(app).get('/api/v1/hr').expect(200).expect((response)=>expect(response.body.data).toHaveLength(0))
+    expect(await AuditLog.countDocuments()).toBeGreaterThanOrEqual(3)
+  })
+
+  it('reports the isolated database name in health checks',async()=>{
+    const health=await request(app).get('/api/v1/health').expect(200)
+    expect(health.body.data).toEqual({status:'ok',database:'connected',databaseName:'kalike'})
+  })
+
+  it('validates contact messages and only returns success after the mailer accepts one',async()=>{
+    await request(app).post('/api/v1/contact').send({name:'A',email:'invalid',subject:'Hi',message:'Too short'}).expect(422)
+    await request(app).post('/api/v1/contact').send({name:'Asha Rao',email:'asha@example.test',subject:'Roadmap question',message:'I have a question about learning paths.'}).expect(202)
+    expect(resetCapture.contactMessage).toEqual({name:'Asha Rao',email:'asha@example.test',subject:'Roadmap question',message:'I have a question about learning paths.'})
+  })
+
+  it('reports unavailable contact delivery and SMTP failures honestly',async()=>{
+    resetCapture.contactConfigured=false
+    await request(app).post('/api/v1/contact').send({name:'Asha Rao',email:'asha@example.test',subject:'Roadmap question',message:'I have a question about learning paths.'}).expect(503).expect((response)=>expect(response.body.error.code).toBe('CONTACT_EMAIL_UNAVAILABLE'))
+    resetCapture.contactConfigured=true
+    resetCapture.contactFailure=true
+    await request(app).post('/api/v1/contact').send({name:'Asha Rao',email:'asha@example.test',subject:'Roadmap question',message:'I have a question about learning paths.'}).expect(503)
+  })
+})
+
+async function JobListingCount(){return (await import('../src/models/JobListing.js')).JobListing.countDocuments()}

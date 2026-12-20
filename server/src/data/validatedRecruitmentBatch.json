@@ -1,0 +1,935 @@
+{
+  "jobs": [
+    {
+      "company": "Synergy Group Company",
+      "title": "Intern – Software Development [Fresher]",
+      "description": "Software development internship for fresh graduates. The listing invites applications from candidates with relevant computer or software education.",
+      "eligibility": "BE/BTech/BCA/MCA candidates",
+      "requiredSkills": [
+        "Software development fundamentals",
+        "Programming",
+        "Problem solving"
+      ],
+      "district": "Bengaluru Urban",
+      "city": "Bengaluru",
+      "location": "Bengaluru, Karnataka",
+      "industry": "Technology",
+      "experience": "Fresher",
+      "employmentType": "Internship",
+      "salary": null,
+      "deadline": null,
+      "applicationUrl": "https://synergysolutions.asia/careers/",
+      "applyUrl": "https://synergysolutions.asia/careers/",
+      "source": "https://synergysolutions.asia/careers/",
+      "sourceUrl": "https://synergysolutions.asia/careers/",
+      "sourceUrls": [
+        "https://synergysolutions.asia/careers/",
+        "https://in.indeed.com/viewjob?jk=e9cd7fe333ec951b"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Employer careers page currently lists this fresher software development internship and gives an application route through the company. Original Indeed listing is retained as a secondary source.",
+      "status": "active",
+      "published": true
+    },
+    {
+      "company": "QualityKiosk Technologies Pvt Ltd",
+      "title": "Trainee Test Engineer",
+      "description": "Entry-level software testing role involving monitoring web and mobile applications, executing sanity checks, identifying issues and communicating alerts.",
+      "eligibility": "BE/BTech IT/CS/EXTC, BSc/MSc IT or MCA graduates",
+      "requiredSkills": [
+        "Software Testing",
+        "Web Applications",
+        "Mobile Applications",
+        "Sanity Testing",
+        "Monitoring",
+        "Communication"
+      ],
+      "district": "Bengaluru Urban",
+      "city": "Bengaluru",
+      "location": "Bengaluru, Karnataka",
+      "industry": "Technology",
+      "experience": "0–1 year",
+      "employmentType": "Full-time",
+      "salary": null,
+      "deadline": "2026-12-21",
+      "applicationUrl": "https://careers-qualitykiosk.peoplestrong.com/job/detail/QK10959",
+      "applyUrl": "https://careers-qualitykiosk.peoplestrong.com/job/detail/QK10959",
+      "source": "https://careers-qualitykiosk.peoplestrong.com/job/detail/QK10959",
+      "sourceUrl": "https://careers-qualitykiosk.peoplestrong.com/job/detail/QK10959",
+      "sourceUrls": [
+        "https://careers-qualitykiosk.peoplestrong.com/job/detail/QK10959"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Official individual vacancy page is live; it lists 0–1 years and a 21 December 2026 deadline. Recheck immediately before publication because the deadline is close.",
+      "status": "active",
+      "published": true
+    },
+    {
+      "company": "Richpanel",
+      "title": "Full Stack Developer Intern",
+      "description": "Three-month in-office full-stack development internship for recent graduates with technical projects and immediate joining availability.",
+      "eligibility": "Recent graduates with relevant development projects",
+      "requiredSkills": [
+        "JavaScript",
+        "TypeScript",
+        "Vue.js",
+        "React",
+        "Node.js",
+        "MongoDB",
+        "SQL",
+        "Git"
+      ],
+      "district": "Bengaluru Urban",
+      "city": "Bengaluru",
+      "location": "Bengaluru, Karnataka",
+      "industry": "Technology",
+      "experience": "Recent graduates / entry-level",
+      "employmentType": "Internship",
+      "salary": null,
+      "deadline": null,
+      "applicationUrl": "https://apply.workable.com/richpanel-1/j/A77CD637AC/",
+      "applyUrl": "https://apply.workable.com/richpanel-1/j/A77CD637AC/",
+      "source": "https://apply.workable.com/richpanel-1/j/A77CD637AC/",
+      "sourceUrl": "https://apply.workable.com/richpanel-1/j/A77CD637AC/",
+      "sourceUrls": [
+        "https://apply.workable.com/richpanel-1/j/A77CD637AC/"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Employer Workable page and application form are live; the listing identifies a three-month internship for recent graduates.",
+      "status": "active",
+      "published": true
+    },
+    {
+      "company": "GE HealthCare / GE BE Private Ltd",
+      "title": "Graduate Engineer Trainee",
+      "description": "Graduate engineering role supporting maintenance and service activities, preventive maintenance, equipment troubleshooting, service reporting and coordination.",
+      "eligibility": "BE/BTech Electrical or Electronics engineering graduates",
+      "requiredSkills": [
+        "Electrical Engineering",
+        "Electronics",
+        "Preventive Maintenance",
+        "Troubleshooting",
+        "Technical Reporting"
+      ],
+      "district": "Bengaluru Urban",
+      "city": "Bengaluru",
+      "location": "Bengaluru, Karnataka",
+      "industry": "Healthcare",
+      "experience": "Recent graduates or up to 1 year",
+      "employmentType": "Full-time",
+      "salary": null,
+      "deadline": "2026-12-22",
+      "applicationUrl": "https://gehc.wd5.myworkdayjobs.com/gehc_externalsite/job/Bengaluru/Graduate-Engineer-Trainee_R4050257-1",
+      "applyUrl": "https://gehc.wd5.myworkdayjobs.com/gehc_externalsite/job/Bengaluru/Graduate-Engineer-Trainee_R4050257-1",
+      "source": "https://gehc.wd5.myworkdayjobs.com/gehc_externalsite/job/Bengaluru/Graduate-Engineer-Trainee_R4050257-1",
+      "sourceUrl": "https://gehc.wd5.myworkdayjobs.com/gehc_externalsite/job/Bengaluru/Graduate-Engineer-Trainee_R4050257-1",
+      "sourceUrls": [
+        "https://gehc.wd5.myworkdayjobs.com/gehc_externalsite/job/Bengaluru/Graduate-Engineer-Trainee_R4050257-1"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Official Workday vacancy is live, accepts recent graduates or applicants with up to one year of experience, and gives a 22 December 2026 deadline. Recheck immediately before publication because the deadline is close.",
+      "status": "active",
+      "published": true
+    },
+    {
+      "company": "Implantaire Technologies",
+      "title": "Software Developer — Cloud/Backend",
+      "description": "Software development role involving backend development, database design, APIs and cloud-related engineering. The employer indicates that freshers with strong project work may apply.",
+      "eligibility": "Candidates with programming fundamentals and relevant software projects",
+      "requiredSkills": [
+        "Python",
+        "Git",
+        "GitHub",
+        "HTTP",
+        "OOP",
+        "DSA",
+        "SQL",
+        "Database Design",
+        "Flask",
+        "FastAPI",
+        "Django",
+        "Node.js",
+        "AWS",
+        "Docker",
+        "Linux"
+      ],
+      "district": "Mysuru",
+      "city": "Mysuru",
+      "location": "Mysuru, Karnataka",
+      "industry": "Technology",
+      "experience": "0–3 years; freshers with relevant project experience are eligible",
+      "employmentType": "Full-time",
+      "salary": null,
+      "deadline": null,
+      "applicationUrl": "https://www.implantaire.com/software-developer",
+      "applyUrl": "https://www.implantaire.com/software-developer",
+      "source": "https://www.implantaire.com/software-developer",
+      "sourceUrl": "https://www.implantaire.com/software-developer",
+      "sourceUrls": [
+        "https://www.implantaire.com/software-developer"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Official employer career page is current, accepts freshers with strong projects, and offers an application contact. No salary or deadline was published.",
+      "status": "active",
+      "published": true
+    },
+    {
+      "company": "Maxwell Energy System Pvt Ltd",
+      "title": "IT Support Intern",
+      "description": "IT support internship involving hardware and software troubleshooting, IT asset tracking, network support and user onboarding.",
+      "eligibility": "Pursuing or recently completed a degree or diploma in IT/Computer Science",
+      "requiredSkills": [
+        "Windows",
+        "Linux",
+        "Hardware Troubleshooting",
+        "Software Support",
+        "LAN",
+        "Wi-Fi",
+        "IT Asset Inventory",
+        "User Onboarding"
+      ],
+      "district": "Bengaluru Urban",
+      "city": "Bengaluru",
+      "location": "Bengaluru, Karnataka",
+      "industry": "Technology",
+      "experience": "Fresher / internship level",
+      "employmentType": "Internship",
+      "salary": null,
+      "deadline": null,
+      "applicationUrl": "https://apply.workable.com/maxwellenergy/j/C6FC487E28/apply",
+      "applyUrl": "https://apply.workable.com/maxwellenergy/j/C6FC487E28/apply",
+      "source": "https://apply.workable.com/maxwellenergy/j/C6FC487E28/apply",
+      "sourceUrl": "https://apply.workable.com/maxwellenergy/j/C6FC487E28/apply",
+      "sourceUrls": [
+        "https://apply.workable.com/maxwellenergy/j/C6FC487E28/apply"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Employer Workable application page is live and accepts applications; listing identifies internship-level eligibility for freshers/recent graduates. No stipend or deadline was confirmed.",
+      "status": "active",
+      "published": true
+    }
+  ],
+  "contacts": [
+    {
+      "name": "Akshaya Vijayan",
+      "company": "Talent Grade HR Consultancy",
+      "email": "akshaya@talentgradehr.com",
+      "emailType": "individual_professional",
+      "phone": "+91 90360 15601",
+      "location": "Koramangala, Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/akshaya-vijayan-7ba993213",
+      "sourceUrl": "https://in.linkedin.com/in/akshaya-vijayan-7ba993213",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/akshaya-vijayan-7ba993213"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public recruiter profile and hiring post explicitly publish the contact name, company, email and phone.",
+      "verificationSource": "https://in.linkedin.com/in/akshaya-vijayan-7ba993213",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Aishwarya Nagaraju",
+      "company": "Allegis Group",
+      "email": "ainagaraju@allegisgroup.com",
+      "emailType": "individual_professional",
+      "phone": null,
+      "location": "Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/aishwarya-nagaraju-02b530186",
+      "sourceUrl": "https://in.linkedin.com/in/aishwarya-nagaraju-02b530186",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/aishwarya-nagaraju-02b530186"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public profile identifies Allegis Group and Bengaluru; her recruitment post explicitly publishes this professional email.",
+      "verificationSource": "https://in.linkedin.com/in/aishwarya-nagaraju-02b530186",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Hitheshwini Gowda",
+      "company": "Apex Systems",
+      "email": "hitheshwinis@apexsystems.com",
+      "emailType": "individual_professional",
+      "phone": null,
+      "location": "Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/hitheshwini-gowda",
+      "sourceUrl": "https://in.linkedin.com/in/hitheshwini-gowda",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/hitheshwini-gowda"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public profile identifies her as a Technical Recruiter at Apex Systems and her recruitment posts publish the email.",
+      "verificationSource": "https://in.linkedin.com/in/hitheshwini-gowda",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Vinoth Kumar Sivakumar",
+      "company": "Covenant Consultants",
+      "email": "vinoth.kumar@covenantindia.net",
+      "emailType": "individual_professional",
+      "phone": "+91 78711 34242",
+      "location": "Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/vinoth78",
+      "sourceUrl": "https://in.linkedin.com/in/vinoth78",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/vinoth78"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public profile and recruitment post identify the recruiter and publish the company email and phone.",
+      "verificationSource": "https://in.linkedin.com/in/vinoth78",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Sunita Murmu",
+      "company": "Quess IT Staffing",
+      "email": "sunita.murmu@quesscorp.com",
+      "emailType": "individual_professional",
+      "phone": null,
+      "location": "Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/hi-sunitamurmu",
+      "sourceUrl": "https://in.linkedin.com/in/hi-sunitamurmu",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/hi-sunitamurmu"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public profile identifies her as an HR professional at Quess IT Staffing; her recruitment post publishes the email.",
+      "verificationSource": "https://in.linkedin.com/in/hi-sunitamurmu",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "M Shobha",
+      "company": "Talentoria Global Solutions",
+      "email": "shobha.m@talentoriaglobalsolutions.in",
+      "emailType": "official_named_contact",
+      "phone": null,
+      "location": "Whitefield, Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": null,
+      "sourceUrl": "https://www.talentoriaglobalsolutions.co.in/contact-us.htm",
+      "sourceUrls": [
+        "https://www.talentoriaglobalsolutions.co.in/contact-us.htm"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Official company contact page identifies M Shobha as Contact Person and publishes the company email and Bengaluru address.",
+      "verificationSource": "https://www.talentoriaglobalsolutions.co.in/contact-us.htm",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Nithya Gowda",
+      "company": "Tekskills Inc",
+      "email": "nithya.p@tekskills.in",
+      "emailType": "individual_professional",
+      "phone": "+91 81053 34240",
+      "location": "Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/nithya-gowda-a5b54323b",
+      "sourceUrl": "https://in.linkedin.com/in/nithya-gowda-a5b54323b",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/nithya-gowda-a5b54323b"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public recruitment post identifies Nithya Gowda and publishes the professional email and phone.",
+      "verificationSource": "https://in.linkedin.com/in/nithya-gowda-a5b54323b",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Soumya N Gowda",
+      "company": "Accenture",
+      "email": "Soumya.ningegowda@accenture.com",
+      "emailType": "individual_professional",
+      "phone": null,
+      "location": "Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/soumya-n-gowda-b7aa97281",
+      "sourceUrl": "https://in.linkedin.com/in/soumya-n-gowda-b7aa97281",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/soumya-n-gowda-b7aa97281"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public profile identifies Accenture; talent acquisition recruitment post publishes this company email.",
+      "verificationSource": "https://in.linkedin.com/in/soumya-n-gowda-b7aa97281",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Harshita Raje",
+      "company": "GK HR Consulting India Pvt Ltd",
+      "email": "harshitaraje@gkhrconsulting.com",
+      "emailType": "individual_professional",
+      "phone": null,
+      "location": "Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/harshita-raje-7b4055184",
+      "sourceUrl": "https://in.linkedin.com/in/harshita-raje-7b4055184",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/harshita-raje-7b4055184"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public recruitment profile associates her with GK HR Consulting and publishes the professional email.",
+      "verificationSource": "https://in.linkedin.com/in/harshita-raje-7b4055184",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Kalaivani Ranjith Kumar R",
+      "company": "NetM Corp",
+      "email": "Kalaivani.ranjitkumar@netmcorp.com",
+      "emailType": "individual_professional",
+      "phone": null,
+      "location": "AECS Layout, Kundalahalli, Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/kalaivani-ranjith-kumar-r-24b8573bb",
+      "sourceUrl": "https://in.linkedin.com/in/kalaivani-ranjith-kumar-r-24b8573bb",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/kalaivani-ranjith-kumar-r-24b8573bb"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public recruitment post explicitly identifies Kalaivani as Contact Person and HR Recruiter and publishes the email and Bengaluru work location.",
+      "verificationSource": "https://in.linkedin.com/in/kalaivani-ranjith-kumar-r-24b8573bb",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Rakshitha M",
+      "company": "Bloom Consulting Services Inc",
+      "email": "rakshitha@bloomsolutions.com",
+      "emailType": "individual_professional",
+      "phone": "+91 97314 36591",
+      "location": "Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/rakshitha-m-8a4b9321a",
+      "sourceUrl": "https://in.linkedin.com/in/rakshitha-m-8a4b9321a",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/rakshitha-m-8a4b9321a"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public recruitment contact material publishes the name, company email and phone.",
+      "verificationSource": "https://in.linkedin.com/in/rakshitha-m-8a4b9321a",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Kathi Sangeetha",
+      "company": "Grassroots Solutions & Services Pvt Ltd",
+      "email": "kathi.sangeetha@grssl.net",
+      "emailType": "individual_professional",
+      "phone": "+91 89775 50577",
+      "location": "Karnataka",
+      "district": "",
+      "linkedinUrl": "https://in.linkedin.com/in/kathi-sangeetha-255075265",
+      "sourceUrl": "https://in.linkedin.com/in/kathi-sangeetha-255075265",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/kathi-sangeetha-255075265"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public HR recruitment contact post publishes the person's name, company email and phone. City-level location was not independently confirmed; do not assign a district.",
+      "verificationSource": "https://in.linkedin.com/in/kathi-sangeetha-255075265",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Kishore D",
+      "company": "HeadsUp HR Solutions",
+      "email": "kishore.d@headsuphrsolutions.com",
+      "emailType": "individual_professional",
+      "phone": "+91 80733 54443",
+      "location": "Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/kishore-d-6943462a5",
+      "sourceUrl": "https://in.linkedin.com/in/kishore-d-6943462a5",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/kishore-d-6943462a5"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public profile identifies the contact with HeadsUp HR Solutions; published professional contact details were found. Name is recorded exactly as publicly displayed.",
+      "verificationSource": "https://in.linkedin.com/in/kishore-d-6943462a5",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Yatheesh Narayan",
+      "company": "CIEL HR",
+      "email": "yatheesh.n@cielhr.com",
+      "emailType": "individual_professional",
+      "phone": "+91 63661 85996",
+      "location": "Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/yatheesh-narayan-61a21537b",
+      "sourceUrl": "https://in.linkedin.com/in/yatheesh-narayan-61a21537b",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/yatheesh-narayan-61a21537b"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public profile identifies CIEL HR and recruitment posts publish the professional email and phone.",
+      "verificationSource": "https://in.linkedin.com/in/yatheesh-narayan-61a21537b",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Atmanand Hosur",
+      "company": "Veda International School",
+      "email": "atmanand.vis.hr@gmail.com",
+      "emailType": "public_hr_contact",
+      "phone": "+91 96060 81764",
+      "location": "Hubballi, Karnataka",
+      "district": "Dharwad",
+      "linkedinUrl": "https://in.linkedin.com/in/atmanand-hosur",
+      "sourceUrl": "https://in.linkedin.com/in/atmanand-hosur",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/atmanand-hosur"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public post explicitly identifies Atmanand Hosur as HR Contact Person for Veda International School and publishes the email and phone.",
+      "verificationSource": "https://in.linkedin.com/in/atmanand-hosur",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Mr Sameer Naik",
+      "company": "Ingenuity Inc",
+      "email": "Sameer.naik@ingenuityinc.co.in",
+      "emailType": "official_named_contact",
+      "phone": "+91 98866 50155",
+      "location": "Church Street, Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": null,
+      "sourceUrl": "https://www.ingenuityinc.co.in/?page_id=62",
+      "sourceUrls": [
+        "https://www.ingenuityinc.co.in/?page_id=62"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Official company website explicitly identifies Mr Sameer Naik as Contact Person and publishes his professional email, phone and Bengaluru office address.",
+      "verificationSource": "https://www.ingenuityinc.co.in/?page_id=62",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Sanjana Satish",
+      "company": "HeadsUp HR Solutions",
+      "email": "hr@headsuphrsolutions.co.in",
+      "emailType": "shared_company_hr_mailbox",
+      "phone": "+91 84311 78667",
+      "location": "Richmond Road, Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/sanjana-satish-1765482bb",
+      "sourceUrl": "https://in.linkedin.com/in/sanjana-satish-1765482bb",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/sanjana-satish-1765482bb"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public post explicitly identifies Sanjana Satish as HR Contact. Email is the published shared HR inbox, not an individual mailbox.",
+      "verificationSource": "https://in.linkedin.com/in/sanjana-satish-1765482bb",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Shankar Chaudhary",
+      "company": "Gaura Nitai Technologies",
+      "email": "hr@gauranitaitech.com",
+      "emailType": "shared_company_hr_mailbox",
+      "phone": null,
+      "location": "Koramangala, Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/shankarchaudhary13861570",
+      "sourceUrl": "https://in.linkedin.com/in/shankarchaudhary13861570",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/shankarchaudhary13861570"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public hiring post identifies Shankar Chaudhary as the recruitment contact and publishes the company HR inbox. Email is shared.",
+      "verificationSource": "https://in.linkedin.com/in/shankarchaudhary13861570",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Rakshitha Krish",
+      "company": "BASE Education",
+      "email": "hr@baseedu.in",
+      "emailType": "shared_company_hr_mailbox",
+      "phone": "+91 90359 57291",
+      "location": "Karnataka",
+      "district": "",
+      "linkedinUrl": "https://in.linkedin.com/in/rakshitha1428",
+      "sourceUrl": "https://in.linkedin.com/in/rakshitha1428",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/rakshitha1428"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public HR profile and recruitment post associate the contact with BASE Education. Email is a shared HR inbox, not an individual mailbox.",
+      "verificationSource": "https://in.linkedin.com/in/rakshitha1428",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Ambika K N",
+      "company": "CIEL HR",
+      "email": "ambika.kn@cielhr.com",
+      "emailType": "individual_professional",
+      "phone": "+91 84315 69196",
+      "location": "Mysuru, Karnataka",
+      "district": "Mysuru",
+      "linkedinUrl": "https://in.linkedin.com/in/ambika-k-n-38742924b",
+      "sourceUrl": "https://in.linkedin.com/in/ambika-k-n-38742924b",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/ambika-k-n-38742924b"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public CIEL HR profile and recruitment post publish the person's name, email and contact number in connection with Mysuru hiring.",
+      "verificationSource": "https://in.linkedin.com/in/ambika-k-n-38742924b",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Nisha Jaiswal",
+      "company": "Global Talent Square (2COMS Group venture)",
+      "email": "nisha@globaltalentsquare.com",
+      "emailType": "individual_professional",
+      "phone": "+91 76685 26103",
+      "location": "Lucknow, Uttar Pradesh; recruits for Bengaluru roles",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/nisha-jaiswal-b90690176",
+      "sourceUrl": "https://in.linkedin.com/in/nisha-jaiswal-b90690176",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/nisha-jaiswal-b90690176"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public profile is based in Lucknow; current public recruitment posts advertise Bengaluru roles and publish the contact details. Location is retained as out of state and should be reconfirmed before outreach.",
+      "verificationSource": "https://in.linkedin.com/in/nisha-jaiswal-b90690176",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Vikas Anchan",
+      "company": "Amar Infraprojects",
+      "email": "hrd@amarinfraprojects.in",
+      "emailType": "shared_company_hr_mailbox",
+      "phone": "+91 87922 54414",
+      "location": "Mangaluru, Karnataka",
+      "district": "Dakshina Kannada",
+      "linkedinUrl": "https://in.linkedin.com/in/anchanvikas",
+      "sourceUrl": "https://in.linkedin.com/in/anchanvikas",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/anchanvikas"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public company recruitment posts identify Vikas Anchan with Amar Infraprojects and publish the HR department mailbox and phone. Email is shared.",
+      "verificationSource": "https://in.linkedin.com/in/anchanvikas",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Dilan Pereira",
+      "company": "Infomatics Corp",
+      "email": "Recruitment@infomaticscorp.com",
+      "emailType": "shared_company_recruitment_mailbox",
+      "phone": null,
+      "location": "Mangaluru, Karnataka",
+      "district": "Dakshina Kannada",
+      "linkedinUrl": null,
+      "sourceUrl": "https://in.linkedin.com/jobs/view/us-it-recruiter-at-infomatics-corp-4497345257",
+      "sourceUrls": [
+        "https://in.linkedin.com/jobs/view/us-it-recruiter-at-infomatics-corp-4497345257"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public LinkedIn hiring post names Dilan Pereira and publishes the shared company recruitment inbox. The post is not a personal profile; this is not an individual email.",
+      "verificationSource": "https://in.linkedin.com/jobs/view/us-it-recruiter-at-infomatics-corp-4497345257",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Preeti Kumari",
+      "company": "Ooliga Research",
+      "email": "preeti@ooliga.com",
+      "emailType": "individual_professional",
+      "phone": "+91 87927 48683",
+      "location": "Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/preeti-kumari-o",
+      "sourceUrl": "https://in.linkedin.com/in/preeti-kumari-o",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/preeti-kumari-o"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public recruiter profile and recruitment post identify the contact and publish the professional email and phone.",
+      "verificationSource": "https://in.linkedin.com/in/preeti-kumari-o",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Devika S",
+      "company": "Nextcomm Corporation",
+      "email": "devikasuvarna@nextcommcorporation.com",
+      "emailType": "individual_professional",
+      "phone": null,
+      "location": "Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/devika-s-57197a2a7",
+      "sourceUrl": "https://in.linkedin.com/in/devika-s-57197a2a7",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/devika-s-57197a2a7"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public recruitment post identifies Devika as a contact person and publishes the professional email. Company switchboard numbers are not treated as her personal phone.",
+      "verificationSource": "https://in.linkedin.com/in/devika-s-57197a2a7",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Jeevitha K",
+      "company": "M Power Solution / IT Champs",
+      "email": "jeevitha@mpowersolution.co.in",
+      "emailType": "individual_professional",
+      "phone": "+91 90356 01116",
+      "location": "Mysuru, Karnataka",
+      "district": "Mysuru",
+      "linkedinUrl": "https://in.linkedin.com/in/jeevitha-k-b121122ba",
+      "sourceUrl": "https://in.linkedin.com/in/jeevitha-k-b121122ba",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/jeevitha-k-b121122ba"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public HR recruitment post associates Jeevitha with IT Champs and publishes the professional email and phone.",
+      "verificationSource": "https://in.linkedin.com/in/jeevitha-k-b121122ba",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Meena Shivu",
+      "company": "Yalantis Technologies",
+      "email": "meena.m@yalantistech.com",
+      "emailType": "individual_professional",
+      "phone": null,
+      "location": "Karnataka; Mangaluru recruitment association",
+      "district": "Dakshina Kannada",
+      "linkedinUrl": "https://in.linkedin.com/in/meena-shivu-6b983137",
+      "sourceUrl": "https://in.linkedin.com/in/meena-shivu-6b983137",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/meena-shivu-6b983137"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public Talent Acquisition profile and recruitment post publish the professional email. The post is older; reconfirm current company association before outreach.",
+      "verificationSource": "https://in.linkedin.com/in/meena-shivu-6b983137",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Murigesha B S",
+      "company": "Shahi Exports",
+      "email": "murigesha.bsmk@gmail.com",
+      "emailType": "public_professional_email",
+      "phone": null,
+      "location": "Hubballi, Karnataka",
+      "district": "Dharwad",
+      "linkedinUrl": "https://in.linkedin.com/in/murigesha-b-s-0b378160",
+      "sourceUrl": "https://in.linkedin.com/in/murigesha-b-s-0b378160",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/murigesha-b-s-0b378160"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public profile identifies an HR/talent acquisition association and a hiring/referral post for Hubli. Email is publicly published but is not a Shahi Exports corporate-domain email.",
+      "verificationSource": "https://in.linkedin.com/in/murigesha-b-s-0b378160",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Megha K",
+      "company": "Northernsky Properties Pvt Ltd",
+      "email": "hr@northernsky.in",
+      "emailType": "shared_company_hr_mailbox",
+      "phone": "+91 97313 36060",
+      "location": "Mangaluru, Karnataka",
+      "district": "Dakshina Kannada",
+      "linkedinUrl": "https://in.linkedin.com/in/megha-k99",
+      "sourceUrl": "https://in.linkedin.com/in/megha-k99",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/megha-k99"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public profile identifies Megha as an HR professional. The published email is the company's shared HR mailbox, not an individual mailbox.",
+      "verificationSource": "https://in.linkedin.com/in/megha-k99",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Parvathi Mallick",
+      "company": "Mind Click",
+      "email": "hr@mindclick.co.in",
+      "emailType": "shared_company_hr_mailbox",
+      "phone": "+91 90197 17272",
+      "location": "Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/parvathi-mallick-776909367",
+      "sourceUrl": "https://in.linkedin.com/in/parvathi-mallick-776909367",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/parvathi-mallick-776909367"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public profile and hiring post identify Parvathi as a recruiting contact. The published email is a shared company HR inbox.",
+      "verificationSource": "https://in.linkedin.com/in/parvathi-mallick-776909367",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Madhusudhan Reddy",
+      "company": "Duarz HR Services",
+      "email": "madhusudhan.duarz@gmail.com",
+      "emailType": "public_professional_email",
+      "phone": "+91 98668 67322",
+      "location": "Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/madhusudhan-reddy-173272281",
+      "sourceUrl": "https://in.linkedin.com/in/madhusudhan-reddy-173272281",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/madhusudhan-reddy-173272281"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public recruiter profile and recruitment posts publish the contact details. Email uses a public Gmail address rather than a company domain.",
+      "verificationSource": "https://in.linkedin.com/in/madhusudhan-reddy-173272281",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Javeriya Fathima",
+      "company": "Filza Group India Pvt Ltd",
+      "email": "fathimajaveriya61@gmail.com",
+      "emailType": "public_professional_email",
+      "phone": "+91 90712 17789",
+      "location": "Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": "https://in.linkedin.com/in/javeriya-fathima-6363a5402",
+      "sourceUrl": "https://in.linkedin.com/in/javeriya-fathima-6363a5402",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/javeriya-fathima-6363a5402"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public recruitment post identifies Javeriya as an HR/recruitment contact and publishes the email and phone. Email is not a company-domain address.",
+      "verificationSource": "https://in.linkedin.com/in/javeriya-fathima-6363a5402",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Poornima Soppimath",
+      "company": "Poorvi HR Consultancy",
+      "email": "hr@poorvihr.in",
+      "emailType": "shared_company_hr_mailbox",
+      "phone": "+91 98801 09288",
+      "location": "Hubballi, Karnataka",
+      "district": "Dharwad",
+      "linkedinUrl": null,
+      "sourceUrl": "https://www.poorvihr.in/about.html",
+      "sourceUrls": [
+        "https://www.poorvihr.in/about.html"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Official company page identifies Ms. Poornima Soppimath in a leadership/recruitment role. Email is the shared company HR mailbox.",
+      "verificationSource": "https://www.poorvihr.in/about.html",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Velita Carlo",
+      "company": "Infomatics Corp",
+      "email": "velita@infomaticscorp.com",
+      "emailType": "individual_professional",
+      "phone": null,
+      "location": "Mangaluru, Karnataka",
+      "district": "Dakshina Kannada",
+      "linkedinUrl": "https://in.linkedin.com/in/velita-carlo-8b651619b",
+      "sourceUrl": "https://in.linkedin.com/in/velita-carlo-8b651619b",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/velita-carlo-8b651619b"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public profile and recruitment material associate Velita with Infomatics Corp and Mangaluru hiring. The post is older; reconfirm current company association before outreach.",
+      "verificationSource": "https://in.linkedin.com/in/velita-carlo-8b651619b",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Prajwal Kumar RP",
+      "company": "myG",
+      "email": "kacareers@myg.in",
+      "emailType": "shared_company_recruitment_mailbox",
+      "phone": null,
+      "location": "Mangaluru, Karnataka",
+      "district": "Dakshina Kannada",
+      "linkedinUrl": "https://in.linkedin.com/in/prajwal-kumar-rp",
+      "sourceUrl": "https://in.linkedin.com/in/prajwal-kumar-rp",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/prajwal-kumar-rp"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public hiring posts identify Prajwal Kumar RP and publish the myG shared recruitment inbox; this is a company mailbox, not an individual address.",
+      "verificationSource": "https://in.linkedin.com/in/prajwal-kumar-rp",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Abhay Kumar",
+      "company": "Balaji Hospitals",
+      "email": "abhaykumar4000@gmail.com",
+      "emailType": "public_professional_email",
+      "phone": "+91 99018 44490",
+      "location": "Hubballi, Karnataka",
+      "district": "Dharwad",
+      "linkedinUrl": "https://in.linkedin.com/in/abhay-kumar-2b27798b",
+      "sourceUrl": "https://in.linkedin.com/in/abhay-kumar-2b27798b",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/abhay-kumar-2b27798b"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public profile and recruitment material associate Abhay with Balaji Hospitals in Hubballi and publish these contact details. The post is older; reconfirm current association before outreach.",
+      "verificationSource": "https://in.linkedin.com/in/abhay-kumar-2b27798b",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Mallikarjuna Mallu",
+      "company": "Inspiration Manpower Consultancy",
+      "email": "mallik@inspirationmanpower.co.in",
+      "emailType": "individual_professional",
+      "phone": "+91 72590 27282",
+      "location": "Bengaluru, Karnataka",
+      "district": "Bengaluru Urban",
+      "linkedinUrl": null,
+      "sourceUrl": "https://www.inspirationmanpower.co.in/job-details/we-are-hiring-europe-holiday-sales-professionals-bangalore-1158",
+      "sourceUrls": [
+        "https://www.inspirationmanpower.co.in/job-details/we-are-hiring-europe-holiday-sales-professionals-bangalore-1158",
+        "https://in.linkedin.com/company/inspiration-manpower-consultancy-pvt-ltd-"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Official employer job page identifies the recruitment contact and publishes the company email and phone. The supplied LinkedIn URL points to the company page, not an individual profile.",
+      "verificationSource": "https://www.inspirationmanpower.co.in/job-details/we-are-hiring-europe-holiday-sales-professionals-bangalore-1158",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Jahnavi Bhalodia",
+      "company": "People Gamut HR Solutions",
+      "email": "jahnavi@peoplegamut.com",
+      "emailType": "individual_professional",
+      "phone": null,
+      "location": "Mangaluru, Karnataka",
+      "district": "Dakshina Kannada",
+      "linkedinUrl": null,
+      "sourceUrl": "https://contactout.com/jahnavi-bhalodia-71897",
+      "sourceUrls": [
+        "https://contactout.com/jahnavi-bhalodia-71897"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public professional directory and recruitment posts identify Jahnavi as an Associate Technical Recruiter at People Gamut and publish this professional email. Phone and a personal LinkedIn profile URL were not confirmed.",
+      "verificationSource": "https://contactout.com/jahnavi-bhalodia-71897",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Vidhi Sangvi",
+      "company": "People Gamut HR Solutions",
+      "email": "vidhi@peoplegamut.com",
+      "emailType": "individual_professional",
+      "phone": null,
+      "location": "Mangaluru, Karnataka",
+      "district": "Dakshina Kannada",
+      "linkedinUrl": "https://in.linkedin.com/in/vidhi-sangvi-643766331",
+      "sourceUrl": "https://in.linkedin.com/in/vidhi-sangvi-643766331",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/vidhi-sangvi-643766331"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Public Technical Recruiter profile and hiring post publish the professional company email.",
+      "verificationSource": "https://in.linkedin.com/in/vidhi-sangvi-643766331",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    },
+    {
+      "name": "Pooja Shridhar",
+      "company": "People Gamut HR Solutions",
+      "email": "pooja.shridhar@peoplegamut.com",
+      "emailType": "individual_professional",
+      "phone": null,
+      "location": "Mangaluru, Karnataka",
+      "district": "Dakshina Kannada",
+      "linkedinUrl": "https://in.linkedin.com/in/poojashridhar",
+      "sourceUrl": "https://in.linkedin.com/in/poojashridhar",
+      "sourceUrls": [
+        "https://in.linkedin.com/in/poojashridhar"
+      ],
+      "verificationDate": "2026-12-19",
+      "verificationNote": "Current public professional profile and recruitment posts identify Pooja Shridhar with People Gamut and publish this professional email; phone was not publicly confirmed.",
+      "verificationSource": "https://in.linkedin.com/in/poojashridhar",
+      "verifiedAt": "2026-12-19T00:00:00.000Z"
+    }
+  ]
+}
