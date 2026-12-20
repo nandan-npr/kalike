@@ -4,8 +4,6 @@
 **/private_uploads/**
 **/uploads/**
 
-# Vercel builds fresh artifacts from source.
-**/node_modules/**
 **/dist/**
 **/coverage/**
 **/test-results/**
