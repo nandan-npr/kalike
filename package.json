@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "npm run build:server && tsc -b && vite build",
     "dev:server": "npm --prefix server run dev",
     "build:server": "npm --prefix server run build",
     "test:server": "npm --prefix server run test",
