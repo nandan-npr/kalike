@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
+import { del, get, put } from '@vercel/blob'
 import yauzl from 'yauzl'
 import type { Express } from 'express'
 import mongoose from 'mongoose'
@@ -12,6 +13,41 @@ import { StudentProfile } from '../models/StudentProfile.js'
 const MAX_BYTES=5*1024*1024
 const storageRoot=resolve(env.PRIVATE_UPLOAD_DIR)
 const getPrivatePath=(key:string)=>join(storageRoot,key)
+const usesVercelBlob=env.RESUME_STORAGE==='vercel-blob'
+
+function ensureBlobStorageConfigured():void{
+  if(!process.env.BLOB_STORE_ID&&!process.env.BLOB_READ_WRITE_TOKEN)throw new HttpError(503,'RESUME_STORAGE_UNAVAILABLE','Private resume storage is not configured.')
+}
+
+async function storeResumeFile(key:string,buffer:Buffer,mimeType:string):Promise<string>{
+  if(usesVercelBlob){
+    ensureBlobStorageConfigured()
+    const blob=await put(key,buffer,{access:'private',contentType:mimeType,addRandomSuffix:false})
+    return blob.pathname
+  }
+  await mkdir(storageRoot,{recursive:true,mode:0o700})
+  await writeFile(getPrivatePath(key),buffer,{flag:'wx',mode:0o600})
+  return key
+}
+
+async function readResumeFile(key:string):Promise<Buffer|null>{
+  if(usesVercelBlob){
+    ensureBlobStorageConfigured()
+    const blob=await get(key,{access:'private'})
+    if(!blob||blob.statusCode!==200||!blob.stream)return null
+    return Buffer.from(await new Response(blob.stream).arrayBuffer())
+  }
+  return readFile(getPrivatePath(key)).catch(()=>null)
+}
+
+async function removeResumeFile(key:string):Promise<void>{
+  if(usesVercelBlob){
+    ensureBlobStorageConfigured()
+    await del(key)
+    return
+  }
+  await rm(getPrivatePath(key),{force:true})
+}
 // Control characters are removed so the name stays safe in Content-Disposition.
 // eslint-disable-next-line no-control-regex
 const safeName=(value:string)=>value.replace(/[\\/\u0000-\u001f\u007f]/g,'_').replace(/[^\p{L}\p{N}._ ()-]/gu,'_').slice(0,180)||'resume'
@@ -45,27 +81,24 @@ export async function validateResumeFile(file:Express.Multer.File):Promise<'appl
 
 export async function storeResume(userId:mongoose.Types.ObjectId,file:Express.Multer.File){
   const mimeType=await validateResumeFile(file)
-  await mkdir(storageRoot,{recursive:true,mode:0o700})
   const ext=mimeType==='application/pdf'?'pdf':'docx'
   const storageKey=`${randomUUID()}.${ext}`
-  const target=getPrivatePath(storageKey)
-  await writeFile(target,file.buffer,{flag:'wx',mode:0o600})
+  const storedKey=await storeResumeFile(storageKey,file.buffer,mimeType)
   try{
     const existing=await Resume.findOne({userId}).select('+storageKey')
-    const data={storageKey,originalName:safeName(file.originalname),mimeType,size:file.size,sha256:createHash('sha256').update(file.buffer).digest('hex')}
+    const data={storageKey:storedKey,originalName:safeName(file.originalname),mimeType,size:file.size,sha256:createHash('sha256').update(file.buffer).digest('hex')}
     const resume=existing?Object.assign(existing,data):new Resume({userId,...data})
     await resume.save()
     await StudentProfile.updateOne({userId},{$set:{resumeId:resume._id}})
-    if(existing?.storageKey&&existing.storageKey!==storageKey)await rm(getPrivatePath(existing.storageKey),{force:true})
+    if(existing?.storageKey&&existing.storageKey!==storedKey)await removeResumeFile(existing.storageKey)
     return {id:resume._id.toString(),fileName:resume.originalName,mimeType:resume.mimeType,size:resume.size,updatedAt:resume.updatedAt}
-  }catch(error){await rm(target,{force:true});throw error}
+  }catch(error){await removeResumeFile(storedKey).catch(()=>undefined);throw error}
 }
 
 export async function getResumeForOwner(userId:mongoose.Types.ObjectId){
   const resume=await Resume.findOne({userId}).select('+storageKey')
   if(!resume)throw new HttpError(404,'RESUME_NOT_FOUND','No resume is available for this account.')
-  const filePath=getPrivatePath(resume.storageKey)
-  const buffer=await readFile(filePath).catch(()=>null)
+  const buffer=await readResumeFile(resume.storageKey)
   if(!buffer)throw new HttpError(404,'RESUME_FILE_MISSING','The private resume file is unavailable.')
   return {resume,buffer}
 }
@@ -73,12 +106,14 @@ export async function getResumeForOwner(userId:mongoose.Types.ObjectId){
 export async function deleteResumeForOwner(userId:mongoose.Types.ObjectId):Promise<void>{
   const resume=await Resume.findOneAndDelete({userId}).select('+storageKey')
   if(!resume)return
-  await Promise.all([rm(getPrivatePath(resume.storageKey),{force:true}),StudentProfile.updateOne({userId},{$set:{resumeId:null}})])
+  await Promise.all([removeResumeFile(resume.storageKey),StudentProfile.updateOne({userId},{$set:{resumeId:null}})])
 }
 
 export async function readStoredFile(storageKey:string):Promise<Buffer>{
   if(!/^[0-9a-f-]{36}\.(pdf|docx)$/i.test(storageKey))throw new HttpError(404,'RESUME_NOT_FOUND','Resume file not found.')
-  return readFile(getPrivatePath(storageKey)).catch(()=>{throw new HttpError(404,'RESUME_FILE_MISSING','The private resume file is unavailable.')})
+  const buffer=await readResumeFile(storageKey)
+  if(!buffer)throw new HttpError(404,'RESUME_FILE_MISSING','The private resume file is unavailable.')
+  return buffer
 }
 
 export function privateDirectoryForDiagnostics():string{return dirname(storageRoot)}

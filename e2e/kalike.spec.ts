@@ -179,7 +179,7 @@ test('admin job management publishes, searches, edits and deletes database recor
   await dialog.getByLabel('Eligibility (optional)').fill('New graduates may apply.')
   await dialog.getByLabel('Required skills (comma separated)').fill('JavaScript, React')
   await dialog.getByLabel('Original application URL').fill('https://example.test/jobs/frontend-engineer')
-  await dialog.getByLabel('Source URL').fill('https://example.test/jobs/frontend-engineer')
+  await dialog.getByRole('textbox',{name:'Source URL',exact:true}).fill('https://example.test/jobs/frontend-engineer')
   await dialog.getByLabel('Posting and details verified').check()
   await dialog.getByLabel('Publish to student careers page').check()
   await dialog.getByRole('button',{name:'Add job',exact:true}).click()

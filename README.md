@@ -38,6 +38,16 @@ Password reset is deliberately unavailable until SMTP is configured. The API rep
 
 The contact form uses the same SMTP transport. It remains unavailable until SMTP is configured and `CONTACT_TO` is set. The submitted address is used as Reply-To; `SMTP_FROM` remains the sender.
 
+## Deploy on Vercel
+
+The root `vercel.json` deploys Vite and Express as two Vercel Services on one domain. `/api/*` is routed to the Express service and all other paths are routed to the Vite frontend, so the frontend keeps its relative `/api/v1` URL. The Express service uses the existing API routes, cookie authentication, CORS checks, and startup database connection.
+
+Use Node.js 22 for the backend. In the Vercel project, set production environment values for `NODE_ENV=production`, `MONGODB_URI`, distinct `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`, `FRONTEND_ORIGIN`, `CLIENT_BASE_URL`, and the SMTP keys listed in `server/.env.example`. Set `FRONTEND_ORIGIN` and `CLIENT_BASE_URL` to the project's production HTTPS origin. Keep the Atlas URI, JWT secrets, and SMTP password as Vercel secrets; do not add either `.env` file to Git. The API still selects only the existing `kalike` database.
+
+Resume files need durable private storage in a serverless deployment. Create a **private** Vercel Blob store and connect it to this Vercel project, then set `RESUME_STORAGE=vercel-blob` in Vercel. Vercel injects the store connection at runtime. Resume uploads remain behind the existing student authentication and ownership checks. Local development continues to use `PRIVATE_UPLOAD_DIR`.
+
+After setting the production environment, deploy the project root with the Vercel CLI or connect the existing GitHub repository to Vercel. The backend health check is `/api/v1/health`; it reports database availability without exposing configuration values.
+
 To configure Gmail locally without entering credentials in chat, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\server\scripts\configure-gmail-smtp.ps1` from the project root. It asks for the Gmail account, a contact destination, and a hidden App Password prompt, then updates only the SMTP-related keys in `server/.env`. After the backend restarts, run `npm --prefix server run mail:check` to verify Gmail and send one diagnostic email to the configured destination.
 
 Start the API and frontend in separate terminals:

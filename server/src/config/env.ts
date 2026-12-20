@@ -16,6 +16,7 @@ const envSchema=z.object({
   FRONTEND_ORIGIN:z.string().default('http://localhost:5173'),
   CLIENT_BASE_URL:z.string().default('http://localhost:5173'),
   PRIVATE_UPLOAD_DIR:z.string().default('./private_uploads'),
+  RESUME_STORAGE:z.enum(['filesystem','vercel-blob']).default('filesystem'),
   SMTP_HOST:z.preprocess(blankToUndefined,z.string().optional()),
   SMTP_PORT:z.coerce.number().int().min(1).max(65535).default(587),
   SMTP_SECURE:boolFromString,
