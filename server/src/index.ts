@@ -1,3 +1,3 @@
-import app = require('./app.js')
+import app from './app.js'
 
-export = app
+export default app
