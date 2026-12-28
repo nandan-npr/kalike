@@ -510,3 +510,74 @@ html[data-theme='dark'] .roadmap-breadcrumb,html[data-theme='dark'] .canvas-hint
   .lead-toolbar { grid-template-columns:1fr; }.lead-toolbar .search-field { grid-column:1; }.lead-bulk-bar { align-items:stretch; flex-direction:column; }.lead-bulk-bar select,.lead-bulk-bar .button { width:100%; }.lead-bulk-bar b { margin-right:0; }
   .lead-record .record-statuses { max-width:220px; }.lead-detail-actions { align-items:stretch; flex-direction:column; }.lead-gate-note { text-align:left; }
 }
+
+
+/* KALIKE installable web app */
+.pwa-install-prompt {
+  position: fixed;
+  z-index: 80;
+  right: 20px;
+  bottom: 20px;
+  width: min(370px, calc(100vw - 32px));
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 28px;
+  align-items: start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #eee3d3;
+  border-radius: 16px;
+  background: #fffdfa;
+  box-shadow: 0 16px 42px rgba(42, 31, 17, .16);
+}
+.pwa-install-icon {
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 11px;
+  background: #ad1d17;
+}
+.pwa-install-icon img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pwa-install-copy { min-width: 0; }
+.pwa-install-title {
+  display: block;
+  margin: 1px 0 5px;
+  color: #231c18;
+  font: 800 14px Manrope, 'DM Sans', sans-serif;
+}
+.pwa-install-copy p {
+  margin: 0 0 10px;
+  color: #65615b;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.pwa-install-button { min-height: 34px; padding-inline: 12px; font-size: 12px; }
+.pwa-install-dismiss {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #716b63;
+  cursor: pointer;
+}
+.pwa-install-dismiss:hover { background: #f7f0e5; color: #ad1d17; }
+.pwa-ios-instructions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #8e1712;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+@media (max-width: 540px) {
+  .pwa-install-prompt {
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: 12px;
+    width: auto;
+  }
+}
+
