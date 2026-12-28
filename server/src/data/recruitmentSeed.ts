@@ -1,4 +1,4 @@
-import validatedRecruitmentBatch = require('./validatedRecruitmentBatch.json')
+import validatedRecruitmentBatch from './validatedRecruitmentBatch.json'
 
 export type RecruitmentJobSeed = {
   company: string

@@ -153,13 +153,83 @@ test('the seeded API catalog contains all 49 paths and shared topic progress per
 test('careers and HR directories show only records returned by the API',async({page})=>{
   await signUp(page)
   await page.goto('/app/careers')
-  await expect(page.getByRole('heading',{name:'No verified vacancies yet'})).toBeVisible()
+  await expect(page.getByRole('heading',{name:'No verified vacancies available'})).toBeVisible()
   await page.getByRole('textbox',{name:'Search jobs by title or company'}).fill('designer')
   await expect(page.getByRole('heading',{name:'No matching vacancies'})).toBeVisible()
   await page.goto('/app/hr-contacts')
   await expect(page.getByRole('heading',{name:'No verified contacts yet'})).toBeVisible()
   await page.getByLabel('Filter by company').fill('No Company')
   await expect(page.getByRole('heading',{name:'No matching contacts'})).toBeVisible()
+})
+
+test('employee referral name and company search filters public research profiles automatically',async({page})=>{
+  await signUp(page)
+  await page.goto('/app/employee-referrals')
+
+  const searchFields=page.locator('.referral-filters input')
+  const employeeName=page.getByRole('textbox',{name:'Employee Name'})
+  const companyName=page.getByRole('textbox',{name:'Company Name'})
+  const research=page.locator('.public-research-directory')
+  const researchResults=research.locator('.referral-card')
+
+  await expect(searchFields).toHaveCount(2)
+  await expect(page.locator('.referral-filters select')).toHaveCount(0)
+  await expect(page.getByRole('heading',{name:'Verified KALIKE contacts'})).toHaveCount(0)
+  await expect(researchResults).toHaveCount(3)
+
+  await employeeName.fill('Prince Malani')
+  await expect(researchResults).toHaveCount(1)
+  await expect(research.getByRole('heading',{name:'Prince Malani'})).toBeVisible()
+
+  await employeeName.fill('Prince')
+  await expect(researchResults).toHaveCount(2)
+
+  await employeeName.fill('')
+  await companyName.fill('deloitte')
+  await expect(researchResults).toHaveCount(2)
+  await expect(research.getByRole('heading',{name:'Maya Iyer'})).toBeVisible()
+
+  await companyName.fill('Delo')
+  await expect(researchResults).toHaveCount(2)
+
+  await employeeName.fill('Prince')
+  await expect(researchResults).toHaveCount(1)
+  await expect(research.getByRole('heading',{name:'Prince Malani'})).toBeVisible()
+
+  await employeeName.fill('')
+  await companyName.fill('')
+  await expect(researchResults).toHaveCount(3)
+})
+
+test('public research profiles require a valid email and open an editable Gmail draft',async({page})=>{
+  await signUp(page)
+  await page.addInitScript(()=>{
+    Object.defineProperty(window,'__lastOpenedUrl',{configurable:true,writable:true,value:''})
+    Object.defineProperty(window,'open',{configurable:true,value:(url:string)=>{(window as Window & {__lastOpenedUrl:string}).__lastOpenedUrl=url;return null}})
+  })
+  await page.route('**/api/v1/employee-leads**',async(route)=>route.fulfill({
+    status:200,
+    contentType:'application/json',
+    body:JSON.stringify({data:[
+      {id:'public-email',name:'Meera Shah',company:'Northstar Labs',designation:'Product Designer',location:'Bengaluru',publicEmail:'meera.public@gmail.com',publicEmailSourceUrl:'https://meera.example/profile'},
+      {id:'no-email',name:'LinkedIn Only',company:'No Email Co',designation:'Engineer',location:'Mysuru',linkedinUrl:'https://www.linkedin.com/in/no-email',publicEmail:''},
+      {id:'invalid-email',name:'Invalid Email',company:'Invalid Co',designation:'Engineer',location:'Mysuru',linkedinUrl:'https://www.linkedin.com/in/invalid-email',publicEmail:'bad-address'},
+    ],meta:{page:1,limit:12,total:1,pages:1}}),
+  }))
+  await page.goto('/app/employee-referrals')
+  const researchDirectory=page.locator('.public-research-directory')
+  await expect(researchDirectory.getByRole('heading',{name:'Meera Shah'})).toBeVisible()
+  await expect(researchDirectory.getByRole('heading',{name:'LinkedIn Only'})).toHaveCount(0)
+  await expect(researchDirectory.getByRole('heading',{name:'Invalid Email'})).toHaveCount(0)
+  await page.getByLabel('Target role for your message draft').fill('Frontend Engineer')
+  await researchDirectory.getByRole('button',{name:'Draft a message to Meera Shah'}).click()
+  const composeUrl=new URL(await page.evaluate(()=>((window as Window & {__lastOpenedUrl:string}).__lastOpenedUrl)))
+  expect(composeUrl.origin).toBe('https://mail.google.com')
+  expect(composeUrl.searchParams.get('view')).toBe('cm')
+  expect(composeUrl.searchParams.get('to')).toBe('meera.public@gmail.com')
+  expect(composeUrl.searchParams.get('su')).toContain('Frontend Engineer')
+  expect(composeUrl.searchParams.get('body')).toContain('[Your Name]')
+  expect(composeUrl.searchParams.get('body')).toContain('[Your Skills]')
 })
 
 test('admin job management publishes, searches, edits and deletes database records',async({page,browser})=>{

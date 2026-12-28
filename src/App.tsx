@@ -17,11 +17,14 @@ const RoadmapsPage = lazy(() => import('./pages/RoadmapsPage'))
 const RoadmapDetailPage = lazy(() => import('./pages/RoadmapDetailPage'))
 const CareersPage = lazy(() => import('./pages/CareersPage'))
 const HrContactsPage = lazy(() => import('./pages/HrContactsPage'))
+const EmployeeReferralsPage = lazy(() => import('./pages/EmployeeReferralsPage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 const AdminDashboardPage = lazy(() => import('./pages/AdminPages').then((module) => ({ default: module.AdminDashboardPage })))
 const AdminJobsPage = lazy(() => import('./pages/AdminPages').then((module) => ({ default: module.AdminJobsPage })))
 const AdminContactsPage = lazy(() => import('./pages/AdminPages').then((module) => ({ default: module.AdminContactsPage })))
+const AdminEmployeeReferralsPage = lazy(() => import('./pages/AdminEmployeeReferralsPage'))
+const AdminEmployeeLeadsPage = lazy(() => import('./pages/AdminEmployeeLeadsPage'))
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: boolean }> {
   state = { error: false }
@@ -70,6 +73,7 @@ export default function App() {
       <Route path="roadmaps/:roadmapId" element={<RoadmapDetailPage />} />
       <Route path="careers" element={<CareersPage />} />
       <Route path="hr-contacts" element={<HrContactsPage />} />
+      <Route path="employee-referrals" element={<EmployeeReferralsPage />} />
       <Route path="account" element={<AccountPage />} />
       <Route path="settings" element={<SettingsPage />} />
     </Route>
@@ -78,6 +82,8 @@ export default function App() {
       <Route index element={<AdminDashboardPage />} />
       <Route path="jobs" element={<AdminJobsPage />} />
       <Route path="contacts" element={<AdminContactsPage />} />
+      <Route path="employee-referrals" element={<AdminEmployeeReferralsPage />} />
+      <Route path="employee-leads" element={<AdminEmployeeLeadsPage />} />
     </Route>
     <Route path="*" element={<NotFound />} />
   </Routes></Suspense></ErrorBoundary>

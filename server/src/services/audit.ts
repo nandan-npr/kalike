@@ -10,8 +10,9 @@ export async function writeAdminAudit(req:Request,action:string,resourceType:str
 export async function getAdminCounts(){
   const {JobListing}=await import('../models/JobListing.js')
   const {HrContact}=await import('../models/HrContact.js')
-  const [jobs,publishedJobs,contacts,verifiedContacts]=await Promise.all([JobListing.countDocuments(),JobListing.countDocuments({published:true,verificationDate:{$ne:null},status:'active'}),HrContact.countDocuments(),HrContact.countDocuments({verifiedAt:{$ne:null}})])
-  return {jobs,publishedJobs,contacts,verifiedContacts}
+  const {EmployeeReferral}=await import('../models/EmployeeReferral.js')
+  const [jobs,publishedJobs,contacts,verifiedContacts,referrals,availableReferrals]=await Promise.all([JobListing.countDocuments(),JobListing.countDocuments({published:true,verificationDate:{$ne:null},status:'active'}),HrContact.countDocuments(),HrContact.countDocuments({verifiedAt:{$ne:null}}),EmployeeReferral.countDocuments(),EmployeeReferral.countDocuments({availability:'open',verified:true,consentConfirmed:true})])
+  return {jobs,publishedJobs,contacts,verifiedContacts,referrals,availableReferrals}
 }
 
 export const auditResourceId=(value:mongoose.Types.ObjectId|string)=>value.toString()

@@ -11,14 +11,17 @@ export function Brand({ light = false }: { light?: boolean }) {
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false)
-  const links = [['Home','/'],['Roadmaps','/app/roadmaps'],['Careers','/app/careers'],['HR Contacts','/app/hr-contacts'],['About','/about'],['Contact','/contact']]
+  const links = [['Home','/'],['Roadmaps','/app/roadmaps'],['Careers','/app/careers'],['HR Contacts','/app/hr-contacts'],['Employee Referrals','/app/employee-referrals'],['About','/about'],['Contact','/contact']]
   return <header className="site-header">
-    <div className="container header-inner"><Brand />
-      <button className="icon-button nav-toggle" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
-      <nav className={`public-nav ${open ? 'is-open' : ''}`} aria-label="Main navigation">
-        {links.map(([label,to]) => <NavLink key={label} to={to} end={to === '/'} onClick={() => setOpen(false)}>{label}</NavLink>)}
-        <div className="nav-auth"><Link className="button button-outline button-small" to="/signin">Sign In</Link><Link className="button button-primary button-small" to="/signup">Get Started</Link></div>
-      </nav>
+    <div className="container header-inner">
+      <Brand />
+      <div id="primary-navigation" className={`header-menu ${open ? 'is-open' : ''}`}>
+        <nav className="public-nav" aria-label="Main navigation">
+          {links.map(([label,to]) => <NavLink key={label} to={to} end={to === '/'} onClick={() => setOpen(false)}>{label}</NavLink>)}
+        </nav>
+        <div className="nav-auth"><Link className="button button-outline button-small" to="/signin" onClick={() => setOpen(false)}>Sign In</Link><Link className="button button-primary button-small" to="/signup" onClick={() => setOpen(false)}>Get Started</Link></div>
+      </div>
+      <button className="icon-button nav-toggle" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="primary-navigation" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
     </div>
   </header>
 }
@@ -31,7 +34,7 @@ export function PageTitle({ title, description, eyebrow }: { title: string; desc
   return <div className="page-title">{eyebrow && <span className="eyebrow">{eyebrow}</span>}<h1>{title}</h1>{description && <p>{description}</p>}</div>
 }
 
-export function BackendNotice({ children = 'This action needs a backend connection. Your information has not been sent or saved.' }: { children?: string }) {
+export function BackendNotice({ children }: { children: string }) {
   return <div className="notice notice-warn" role="status"><Info size={18} /><span>{children}</span></div>
 }
 

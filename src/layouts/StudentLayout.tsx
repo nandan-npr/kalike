@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, BriefcaseBusiness, ContactRound, GraduationCap, LogOut, Menu, Settings, UserRound, X } from 'lucide-react'
+import { BookOpen, BriefcaseBusiness, ContactRound, GraduationCap, LogOut, Menu, Settings, UserRound, UsersRound, X } from 'lucide-react'
 import { BackendNotice, Brand } from '../components/Common'
 import { useAuth } from '../lib/authContext'
 
@@ -8,6 +8,7 @@ const mainLinks = [
   { to: '/app/roadmaps', label: 'Roadmaps', icon: BookOpen },
   { to: '/app/careers', label: 'Careers', icon: BriefcaseBusiness },
   { to: '/app/hr-contacts', label: 'HR Contact List', icon: ContactRound },
+  { to: '/app/employee-referrals', label: 'Employee Referrals', icon: UsersRound },
 ]
 
 export default function StudentLayout() {

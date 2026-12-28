@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { ArrowLeft, BriefcaseBusiness, ContactRound, LayoutDashboard, LogOut } from 'lucide-react'
+import { ArrowLeft, BriefcaseBusiness, ClipboardList, ContactRound, LayoutDashboard, LogOut, UsersRound } from 'lucide-react'
 import { BackendNotice, Brand } from '../components/Common'
 import { useAuth } from '../lib/authContext'
 
@@ -19,6 +19,8 @@ export default function AdminLayout() {
       <NavLink to="/admin" end className={({isActive}) => `sidebar-link ${isActive ? 'active' : ''}`}><LayoutDashboard size={19} /><span>Dashboard</span></NavLink>
       <NavLink to="/admin/jobs" className={({isActive}) => `sidebar-link ${isActive ? 'active' : ''}`}><BriefcaseBusiness size={19} /><span>Job Management</span></NavLink>
       <NavLink to="/admin/contacts" className={({isActive}) => `sidebar-link ${isActive ? 'active' : ''}`}><ContactRound size={19} /><span>HR Contact Management</span></NavLink>
+      <NavLink to="/admin/employee-leads" className={({isActive}) => `sidebar-link ${isActive ? 'active' : ''}`}><ClipboardList size={19} /><span>Employee Leads</span></NavLink>
+      <NavLink to="/admin/employee-referrals" className={({isActive}) => `sidebar-link ${isActive ? 'active' : ''}`}><UsersRound size={19} /><span>Employee Referrals</span></NavLink>
     </nav><div className="sidebar-bottom"><NavLink to="/" className="sidebar-link"><ArrowLeft size={19} /><span>Public website</span></NavLink><div className="sidebar-user"><span className="avatar"><LayoutDashboard size={18} /></span><div><b>{user.fullName}</b><small>{user.email}</small></div></div><button className="sidebar-link" disabled={loggingOut} onClick={()=>{void signOut()}}><LogOut size={19}/><span>{loggingOut?'Signing out…':'Sign out'}</span></button>{logoutMessage&&<BackendNotice>{logoutMessage}</BackendNotice>}</div></aside>
     <div className="workspace-main"><header className="workspace-topbar"><div><span className="preview-label">Administration</span></div><span className="admin-chip">Admin workspace</span></header><main className="workspace-content"><Outlet /></main></div>
   </div>
