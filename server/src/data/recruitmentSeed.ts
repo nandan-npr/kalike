@@ -1,4 +1,4 @@
-import validatedRecruitmentBatch from './validatedRecruitmentBatch.json'
+import validatedRecruitmentBatch from './validatedRecruitmentBatch.json' with { type: 'json' }
 
 export type RecruitmentJobSeed = {
   company: string
