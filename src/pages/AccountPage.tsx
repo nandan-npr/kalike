@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowRight, BadgeCheck, CheckCircle2, Circle, Code2, FileText, GraduationCap, Mail, ShieldCheck, Target, Upload, UserRound, Download, X } from 'lucide-react'
+import { ArrowRight, BadgeCheck, BriefcaseBusiness, CheckCircle2, Circle, Code2, FileText, GraduationCap, Mail, MapPin, Phone, Pencil, ShieldCheck, Target, Upload, UserRound, Download, X } from 'lucide-react'
 import { BackendNotice, PageTitle, SuccessMessage } from '../components/Common'
 import { api, apiBlob, ApiError } from '../lib/api'
 
@@ -53,6 +53,8 @@ function FieldLabel({children,optional=false}:{children:string;optional?:boolean
 
 export default function AccountPage(){
   const [tab,setTab]=useState<ProfileTab>('Personal information')
+  const [isEditing,setIsEditing]=useState(false)
+  const [isLoadingProfile,setIsLoadingProfile]=useState(true)
   const [profile,setProfile]=useState<StudentProfile|null>(null)
   const [feedback,setFeedback]=useState('')
   const [loadError,setLoadError]=useState('')
@@ -77,23 +79,18 @@ export default function AccountPage(){
     preferences.reset({role:data.careerPreferences?.role??'',location:data.careerPreferences?.location??'',type:data.careerPreferences?.type||'Either'})
   },[contact,education,personal,preferences,skills])
 
-  const refreshProfile=useCallback(async()=>{
-    const data=await api<StudentProfile>('/profiles/me')
-    applyProfile(data)
-  },[applyProfile])
-
   useEffect(()=>{
     let active=true
     void Promise.all([api<StudentProfile>('/profiles/me'),api<ResumeInfo>('/resumes/me').catch((error)=>{if(error instanceof ApiError&&error.status===404)return null;throw error})]).then(([data,storedResume])=>{
       if(!active)return
       applyProfile(data);setResume(storedResume);setLoadError('')
-    }).catch((error)=>{if(active)setLoadError(error instanceof Error?error.message:'Profile could not be loaded.')})
+    }).catch((error)=>{if(active)setLoadError(error instanceof Error?error.message:'Profile could not be loaded.')}).finally(()=>{if(active)setIsLoadingProfile(false)})
     return ()=>{active=false}
   },[applyProfile])
 
   const save=async(body:Record<string,unknown>)=>{
     setSaving(true);setFeedback('')
-    try{await api<StudentProfile>('/profiles/me',{method:'PATCH',body});await refreshProfile();setFeedback('saved')}
+    try{const savedProfile=await api<StudentProfile>('/profiles/me',{method:'PATCH',body});applyProfile(savedProfile);setFeedback('saved');setIsEditing(false)}
     catch(error){setFeedback(error instanceof Error?error.message:'Your changes could not be saved.')}
     finally{setSaving(false)}
   }
@@ -123,88 +120,143 @@ export default function AccountPage(){
   const activeIndex=profileTabs.indexOf(tab)+1
   const sectionComplete=tab==='Resume'?Boolean(resume):score.sections[tab]
 
+
+  const firstEducation=profile?.education?.[0]
+
   return <div className="account-page account-page-advanced">
-    <PageTitle eyebrow="YOUR PROFESSIONAL IDENTITY" title="My profile" description="Build a complete profile so KALIKE can make your learning and career experience more relevant." />
+    <PageTitle eyebrow="YOUR PROFESSIONAL IDENTITY" title="My profile" description={isEditing?"Update the information that represents you professionally.":"Review your professional profile and the information saved in your KALIKE account."} />
     {loadError&&<BackendNotice>{loadError}</BackendNotice>}
-    <section className="account-profile-hero" aria-label="Profile completion">
-      <div className="account-profile-identity">
-        <div className="account-avatar">{initials(profile?.fullName??'KALIKE')}</div>
-        <div className="account-profile-name"><span className="account-eyebrow"><ShieldCheck size={13}/> STUDENT PROFILE</span><h2>{profile?.fullName||'Your profile'}</h2><p>{profile?.headline||'Add a headline that describes what you are working towards.'}</p><small>{profile?.email||'Your account email'}</small></div>
-      </div>
-      <div className="account-completion">
-        <div className="account-completion-top"><span>Profile strength</span><strong>{score.percentage}%</strong></div>
-        <div className="account-progress-track" role="progressbar" aria-label="Required profile completion" aria-valuemin={0} aria-valuemax={100} aria-valuenow={score.percentage}><span style={{width:score.percentage+'%'}}/></div>
-        <p>{score.completed} of {score.total} required details completed</p>
-        <button type="button" className="account-next-step" onClick={()=>{setTab(nextIncomplete);setFeedback('')}}>{score.percentage===100?'Review your profile':'Complete next section'} <ArrowRight size={14}/></button>
-      </div>
-    </section>
-
-    <div className="account-requirement-note"><BadgeCheck size={16}/><span><b>Build your professional profile</b> Complete the five required sections. Your resume is optional and can be added whenever it is ready.</span></div>
-
-    <div className="account-layout account-layout-advanced">
-      <nav className="account-tabs account-tabs-advanced" aria-label="Profile sections">
-        <div className="account-tabs-title"><span>PROFILE SECTIONS</span><small>{requiredTabs.filter((item)=>score.sections[item]).length} / {requiredTabs.length} complete</small></div>
-        {profileTabs.map((item)=>{
-          const Icon=sectionMeta[item].icon
-          const complete=item==='Resume'?Boolean(resume):Boolean(score.sections[item])
-          return <button type="button" className={tab===item?'active':''} key={item} onClick={()=>{setTab(item);setFeedback('');setResumeError('');setResumeMessage('')}}>
-            <span className="account-tab-icon"><Icon size={17}/></span><span className="account-tab-copy"><b>{item}</b><small>{sectionMeta[item].description}</small></span>
-            <span className={'account-tab-status '+(complete?'is-complete':sectionMeta[item].required?'is-pending':'is-optional')}>{complete?<CheckCircle2 size={16}/>:sectionMeta[item].required?<Circle size={15}/>:<span>Optional</span>}</span>
-          </button>
-        })}
-        <div className="account-tabs-foot"><ShieldCheck size={14}/><span>Your profile is visible only according to KALIKE account and privacy controls.</span></div>
-      </nav>
-
-      <section className="account-panel account-panel-advanced">
-        <div className="account-section-heading">
-          <div><span className="account-section-step">SECTION {String(activeIndex).padStart(2,'0')} OF 06</span><h2>{tab}</h2><p>{sectionMeta[tab].description}.</p></div>
-          <span className={'account-section-state '+(sectionComplete?'is-complete':sectionMeta[tab].required?'is-required':'is-optional')}>{sectionComplete?'Completed':sectionMeta[tab].required?'Required section':'Optional section'}</span>
+    {isLoadingProfile ? <div className="account-profile-loading"><span className="account-loading-dot"/><span>Loading your profile…</span></div> : <>
+      <section className="account-profile-hero" aria-label="Profile overview">
+        <div className="account-profile-identity">
+          <div className="account-avatar">{initials(profile?.fullName??'KALIKE')}</div>
+          <div className="account-profile-name"><span className="account-eyebrow"><ShieldCheck size={14}/> STUDENT PROFILE</span><h2>{profile?.fullName||'Your profile'}</h2><p>{profile?.headline||'Add a professional headline to introduce yourself.'}</p><small>{profile?.email||'Your account email'}</small></div>
         </div>
-
-        {tab==='Personal information'&&<form className="form-card account-form account-form-advanced" noValidate onSubmit={savePersonal}>
-          <div className="account-form-intro"><h3>Make a strong first impression</h3><p>Your headline appears with your name across your professional profile. Keep it specific and honest.</p></div>
-          <label className="field"><FieldLabel>Full name</FieldLabel><input autoComplete="name" required {...personal.register('name')} placeholder="Your full name" aria-invalid={Boolean(personal.formState.errors.name)}/>{personal.formState.errors.name&&<small className="field-error">{personal.formState.errors.name.message}</small>}</label>
-          <label className="field"><FieldLabel>Professional headline</FieldLabel><input required maxLength={120} {...personal.register('headline')} placeholder="Example: Computer Science graduate | React developer" aria-invalid={Boolean(personal.formState.errors.headline)}/><small className="field-hint">Use your current education, experience or target specialisation. 120 characters maximum.</small>{personal.formState.errors.headline&&<small className="field-error">{personal.formState.errors.headline.message}</small>}</label>
-          <label className="field"><FieldLabel optional>About you</FieldLabel><textarea rows={5} maxLength={1000} {...personal.register('about')} placeholder="Briefly describe your background, interests and what you are learning."/><small className="field-hint">Optional · Up to 1,000 characters.</small>{personal.formState.errors.about&&<small className="field-error">{personal.formState.errors.about.message}</small>}</label>
-          <SaveButton saving={saving} feedback={feedback}/>
-        </form>}
-
-        {tab==='Contact details'&&<form className="form-card account-form account-form-advanced" noValidate onSubmit={saveContact}>
-          <div className="account-form-intro"><h3>Keep your contact information current</h3><p>Use details you can access. Your email is the sign-in address associated with this account.</p></div>
-          <div className="account-form-grid"><label className="field"><FieldLabel>Email address</FieldLabel><input type="email" autoComplete="email" required {...contact.register('email')} placeholder="you@example.com" aria-invalid={Boolean(contact.formState.errors.email)}/>{contact.formState.errors.email&&<small className="field-error">{contact.formState.errors.email.message}</small>}</label>
-          <label className="field"><FieldLabel>Mobile number</FieldLabel><input type="tel" autoComplete="tel" required {...contact.register('phone')} placeholder="+91 98765 43210" aria-invalid={Boolean(contact.formState.errors.phone)}/><small className="field-hint">Include your country code when applicable.</small>{contact.formState.errors.phone&&<small className="field-error">{contact.formState.errors.phone.message}</small>}</label>
-          <label className="field"><FieldLabel>Current city</FieldLabel><input autoComplete="address-level2" required {...contact.register('city')} placeholder="Example: Mysuru" aria-invalid={Boolean(contact.formState.errors.city)}/>{contact.formState.errors.city&&<small className="field-error">{contact.formState.errors.city.message}</small>}</label></div>
-          <SaveButton saving={saving} feedback={feedback}/>
-        </form>}
-
-        {tab==='College & education'&&<form className="form-card account-form account-form-advanced" noValidate onSubmit={saveEducation}>
-          <div className="account-form-intro"><h3>Your academic background</h3><p>Add your most recent or current qualification. These details help keep your profile accurate.</p></div>
-          <label className="field"><FieldLabel>College or university</FieldLabel><input required {...education.register('college')} placeholder="College or university name" aria-invalid={Boolean(education.formState.errors.college)}/>{education.formState.errors.college&&<small className="field-error">{education.formState.errors.college.message}</small>}</label>
-          <div className="account-form-grid"><label className="field"><FieldLabel>Degree or program</FieldLabel><input required {...education.register('degree')} placeholder="BE, BTech, BCA, MBA…" aria-invalid={Boolean(education.formState.errors.degree)}/>{education.formState.errors.degree&&<small className="field-error">{education.formState.errors.degree.message}</small>}</label>
-          <label className="field"><FieldLabel>Branch / specialization</FieldLabel><input required {...education.register('branch')} placeholder="Computer Science and Engineering" aria-invalid={Boolean(education.formState.errors.branch)}/>{education.formState.errors.branch&&<small className="field-error">{education.formState.errors.branch.message}</small>}</label>
-          <label className="field"><FieldLabel>Graduation year</FieldLabel><input required {...education.register('graduationYear')} placeholder="2026" inputMode="numeric" maxLength={4} aria-invalid={Boolean(education.formState.errors.graduationYear)}/>{education.formState.errors.graduationYear&&<small className="field-error">{education.formState.errors.graduationYear.message}</small>}</label>
-          <label className="field"><FieldLabel optional>District</FieldLabel><input {...education.register('district')} placeholder="District" aria-invalid={Boolean(education.formState.errors.district)}/>{education.formState.errors.district&&<small className="field-error">{education.formState.errors.district.message}</small>}</label></div>
-          <SaveButton saving={saving} feedback={feedback}/>
-        </form>}
-
-        {tab==='Skills'&&<form className="form-card account-form account-form-advanced" noValidate onSubmit={saveSkills}>
-          <div className="account-form-intro"><h3>Show what you can work with</h3><p>Add at least three skills. Include technical skills and relevant tools you can genuinely use.</p></div>
-          <label className="field"><FieldLabel>Skills (minimum 3)</FieldLabel><textarea rows={5} required {...skills.register('skills')} placeholder="JavaScript, React, Python, SQL, Excel…" aria-invalid={Boolean(skills.formState.errors.skills)}/><small className="field-hint">Separate each skill with a comma. Example: JavaScript, React, Git.</small>{skills.formState.errors.skills&&<small className="field-error">{skills.formState.errors.skills.message}</small>}</label>
-          <div className="account-skills-tip"><Code2 size={17}/><span><b>Be precise.</b> Add specific tools, languages and methods instead of broad claims such as “computer skills”.</span></div>
-          <SaveButton saving={saving} feedback={feedback}/>
-        </form>}
-
-        {tab==='Career preferences'&&<form className="form-card account-form account-form-advanced" noValidate onSubmit={savePreferences}>
-          <div className="account-form-intro"><h3>Tell us what opportunity you want</h3><p>These preferences help KALIKE keep career discovery relevant. You can update them as your goals change.</p></div>
-          <label className="field"><FieldLabel>Target role</FieldLabel><input required {...preferences.register('role')} placeholder="Example: Frontend Developer, Graduate Engineer Trainee" aria-invalid={Boolean(preferences.formState.errors.role)}/>{preferences.formState.errors.role&&<small className="field-error">{preferences.formState.errors.role.message}</small>}</label>
-          <label className="field"><FieldLabel>Preferred location</FieldLabel><input required {...preferences.register('location')} placeholder="City, state, multiple locations or Remote" aria-invalid={Boolean(preferences.formState.errors.location)}/>{preferences.formState.errors.location&&<small className="field-error">{preferences.formState.errors.location.message}</small>}</label>
-          <label className="field"><FieldLabel>Opportunity type</FieldLabel><select required {...preferences.register('type')}><option value="Either">Internship or full-time</option><option value="Internship">Internship</option><option value="Full-time">Full-time</option></select>{preferences.formState.errors.type&&<small className="field-error">Choose an opportunity type.</small>}</label>
-          <SaveButton saving={saving} feedback={feedback}/>
-        </form>}
-
-        {tab==='Resume'&&<div className="resume-section resume-section-advanced"><div className="account-form-intro"><h3>Keep your resume ready</h3><p>A resume is recommended for applications, but it is not required to complete your KALIKE profile.</p></div><div className="account-resume-privacy"><ShieldCheck size={18}/><span><b>Private by default</b><small>Your file is stored securely and is available only through your authenticated account.</small></span><span className="optional-pill">OPTIONAL</span></div>{resume?<div className="resume-file"><span className="resume-file-icon"><FileText /></span><div><b>{resume.fileName}</b><small>{(resume.size/1024).toFixed(0)} KB · Private account file</small></div><div className="resume-actions"><button className="icon-button" aria-label="Download resume" onClick={()=>void downloadResume()}><Download size={17}/></button><label className="button button-outline button-small">Replace<input hidden type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={resumeBusy} onChange={(event)=>void handleResume(event.target.files?.[0])}/></label><button disabled={resumeBusy} className="icon-button danger-icon" aria-label="Delete resume" onClick={()=>void deleteResume()}><X size={17}/></button></div></div>:<label className="resume-drop resume-drop-advanced"><Upload size={25}/><b>{resumeBusy?'Uploading…':'Upload your resume'}</b><span>PDF or DOCX · up to 5 MB</span><input type="file" disabled={resumeBusy} accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(event)=>void handleResume(event.target.files?.[0])}/></label>}{resumeError&&<small className="field-error">{resumeError}</small>}{resumeMessage&&<SuccessMessage>{resumeMessage}</SuccessMessage>}</div>}
+        <div className="account-profile-actions">
+          <div className="account-completion">
+            <div className="account-completion-top"><span>Profile strength</span><strong>{score.percentage}%</strong></div>
+            <div className="account-progress-track" role="progressbar" aria-label="Required profile completion" aria-valuemin={0} aria-valuemax={100} aria-valuenow={score.percentage}><span style={{width:score.percentage+'%'}}/></div>
+            <p>{score.completed} of {score.total} required details completed</p>
+          </div>
+          {!isEditing ? <button type="button" className="button button-primary account-edit-profile-button" onClick={()=>{setIsEditing(true);setFeedback('')}}><Pencil size={16}/> Edit Profile</button> : <button type="button" className="button button-outline account-edit-profile-button" onClick={()=>{if(profile)applyProfile(profile);setIsEditing(false);setFeedback('')}}>Back to preview</button>}
+        </div>
       </section>
-    </div>
+
+      {!isEditing ? <>
+        {score.percentage<100&&<div className="account-requirement-note"><BadgeCheck size={17}/><span><b>Strengthen your profile.</b> Complete the remaining required sections to make your profile more useful for your career journey.</span><button type="button" onClick={()=>{setTab(nextIncomplete);setIsEditing(true)}}>Continue <ArrowRight size={14}/></button></div>}
+        {feedback==='saved'&&<SuccessMessage>Your profile has been updated.</SuccessMessage>}
+        <section className="account-preview-section" aria-label="Profile preview">
+          <div className="account-preview-heading"><div><span className="account-section-step">PROFILE PREVIEW</span><h2>Your information</h2><p>This is a preview of the information saved in your KALIKE account.</p></div><span className="account-preview-private"><ShieldCheck size={15}/> Private account view</span></div>
+          <div className="account-preview-grid">
+            <article className="account-preview-card account-preview-about">
+              <div className="account-preview-card-heading"><span className="account-preview-icon"><UserRound size={19}/></span><h3>About me</h3></div>
+              <p className="account-preview-body">{profile?.about?.trim()||'You have not added an introduction yet.'}</p>
+              {!profile?.about?.trim()&&<button type="button" className="account-preview-add" onClick={()=>{setTab('Personal information');setIsEditing(true)}}>Add introduction <ArrowRight size={14}/></button>}
+            </article>
+
+            <article className="account-preview-card">
+              <div className="account-preview-card-heading"><span className="account-preview-icon"><Mail size={19}/></span><h3>Contact details</h3></div>
+              <div className="account-preview-detail-list">
+                <div><Mail size={16}/><span><small>Email address</small><b>{profile?.email||'Not added yet'}</b></span></div>
+                <div><Phone size={16}/><span><small>Mobile number</small><b>{profile?.mobile||'Not added yet'}</b></span></div>
+                <div><MapPin size={16}/><span><small>Current city</small><b>{profile?.city||'Not added yet'}</b></span></div>
+              </div>
+            </article>
+
+            <article className="account-preview-card">
+              <div className="account-preview-card-heading"><span className="account-preview-icon"><GraduationCap size={20}/></span><h3>Education</h3></div>
+              {firstEducation ? <div className="account-preview-education"><b>{firstEducation.degree||'Degree not added'}</b><span>{firstEducation.branch||'Specialisation not added'}</span><p>{firstEducation.school||'College not added'}</p><small>{firstEducation.graduationYear?'Graduation year · '+firstEducation.graduationYear:'Graduation year not added'}{firstEducation.district?' · '+firstEducation.district:''}</small></div> : <div className="account-preview-empty">Your education details have not been added yet.<button type="button" className="account-preview-add" onClick={()=>{setTab('College & education');setIsEditing(true)}}>Add education <ArrowRight size={14}/></button></div>}
+            </article>
+
+            <article className="account-preview-card">
+              <div className="account-preview-card-heading"><span className="account-preview-icon"><Code2 size={19}/></span><h3>Skills</h3></div>
+              {profile?.skills?.length ? <div className="account-preview-skill-list">{profile.skills.map((skill)=><span key={skill}>{skill}</span>)}</div> : <div className="account-preview-empty">No skills added yet.<button type="button" className="account-preview-add" onClick={()=>{setTab('Skills');setIsEditing(true)}}>Add skills <ArrowRight size={14}/></button></div>}
+            </article>
+
+            <article className="account-preview-card">
+              <div className="account-preview-card-heading"><span className="account-preview-icon"><BriefcaseBusiness size={19}/></span><h3>Career preferences</h3></div>
+              <div className="account-preview-detail-list">
+                <div><Target size={16}/><span><small>Target role</small><b>{profile?.careerPreferences?.role||'Not selected'}</b></span></div>
+                <div><MapPin size={16}/><span><small>Preferred location</small><b>{profile?.careerPreferences?.location||'Not selected'}</b></span></div>
+                <div><BriefcaseBusiness size={16}/><span><small>Opportunity type</small><b>{profile?.careerPreferences?.type||'Not selected'}</b></span></div>
+              </div>
+            </article>
+
+            <article className="account-preview-card">
+              <div className="account-preview-card-heading"><span className="account-preview-icon"><FileText size={19}/></span><h3>Resume</h3><span className="account-preview-optional">Optional</span></div>
+              {resume ? <div className="account-preview-resume"><FileText size={22}/><span><b>{resume.fileName}</b><small>{(resume.size/1024).toFixed(0)} KB · Updated {new Date(resume.updatedAt).toLocaleDateString('en-IN')}</small></span><button type="button" className="button button-outline button-small" onClick={()=>void downloadResume()}>Download</button></div> : <div className="account-preview-empty">No resume uploaded.<button type="button" className="account-preview-add" onClick={()=>{setTab('Resume');setIsEditing(true)}}>Add resume <ArrowRight size={14}/></button></div>}
+            </article>
+          </div>
+        </section>
+      </> : <>
+        <div className="account-edit-toolbar"><div><span className="account-section-step">PROFILE EDITOR</span><h2>Edit your profile</h2><p>Choose a section, update your details and save. You can return to the preview whenever you are ready.</p></div><button type="button" className="button button-outline" onClick={()=>{if(profile)applyProfile(profile);setIsEditing(false);setFeedback('')}}>Cancel editing</button></div>
+        {score.percentage<100&&<div className="account-requirement-note"><BadgeCheck size={16}/><span><b>Complete the five required sections.</b> Your resume is optional and can be added whenever it is ready.</span></div>}
+        <div className="account-layout account-layout-advanced">
+          <nav className="account-tabs account-tabs-advanced" aria-label="Profile sections">
+            <div className="account-tabs-title"><span>PROFILE SECTIONS</span><small>{requiredTabs.filter((item)=>score.sections[item]).length} / {requiredTabs.length} complete</small></div>
+            {profileTabs.map((item)=>{
+              const Icon=sectionMeta[item].icon
+              const complete=item==='Resume'?Boolean(resume):Boolean(score.sections[item])
+              return <button type="button" className={tab===item?'active':''} key={item} onClick={()=>{setTab(item);setFeedback('');setResumeError('');setResumeMessage('')}}>
+                <span className="account-tab-icon"><Icon size={18}/></span><span className="account-tab-copy"><b>{item}</b><small>{sectionMeta[item].description}</small></span>
+                <span className={'account-tab-status '+(complete?'is-complete':sectionMeta[item].required?'is-pending':'is-optional')}>{complete?<CheckCircle2 size={17}/>:sectionMeta[item].required?<Circle size={16}/>:<span>Optional</span>}</span>
+              </button>
+            })}
+            <div className="account-tabs-foot"><ShieldCheck size={15}/><span>Your profile remains private in your account unless a sharing feature is added later.</span></div>
+          </nav>
+
+          <section className="account-panel account-panel-advanced">
+            <div className="account-section-heading">
+              <div><span className="account-section-step">SECTION {String(activeIndex).padStart(2,'0')} OF 06</span><h2>{tab}</h2><p>{sectionMeta[tab].description}.</p></div>
+              <span className={'account-section-state '+(sectionComplete?'is-complete':sectionMeta[tab].required?'is-required':'is-optional')}>{sectionComplete?'Completed':sectionMeta[tab].required?'Required section':'Optional section'}</span>
+            </div>
+
+            {tab==='Personal information'&&<form className="form-card account-form account-form-advanced" noValidate onSubmit={savePersonal}>
+              <div className="account-form-intro"><h3>Make a strong first impression</h3><p>Your headline appears with your name across your professional profile. Keep it specific and honest.</p></div>
+              <label className="field"><FieldLabel>Full name</FieldLabel><input autoComplete="name" required {...personal.register('name')} placeholder="Your full name" aria-invalid={Boolean(personal.formState.errors.name)}/>{personal.formState.errors.name&&<small className="field-error">{personal.formState.errors.name.message}</small>}</label>
+              <label className="field"><FieldLabel>Professional headline</FieldLabel><input required maxLength={120} {...personal.register('headline')} placeholder="Example: Computer Science graduate | React developer" aria-invalid={Boolean(personal.formState.errors.headline)}/><small className="field-hint">Use your current education, experience or target specialisation. 120 characters maximum.</small>{personal.formState.errors.headline&&<small className="field-error">{personal.formState.errors.headline.message}</small>}</label>
+              <label className="field"><FieldLabel optional>About you</FieldLabel><textarea rows={5} maxLength={1000} {...personal.register('about')} placeholder="Briefly describe your background, interests and what you are learning."/><small className="field-hint">Optional · Up to 1,000 characters.</small>{personal.formState.errors.about&&<small className="field-error">{personal.formState.errors.about.message}</small>}</label>
+              <SaveButton saving={saving} feedback={feedback}/>
+            </form>}
+
+            {tab==='Contact details'&&<form className="form-card account-form account-form-advanced" noValidate onSubmit={saveContact}>
+              <div className="account-form-intro"><h3>Keep your contact information current</h3><p>Use details you can access. Your email is the sign-in address associated with this account.</p></div>
+              <div className="account-form-grid"><label className="field"><FieldLabel>Email address</FieldLabel><input type="email" autoComplete="email" required {...contact.register('email')} placeholder="you@example.com" aria-invalid={Boolean(contact.formState.errors.email)}/>{contact.formState.errors.email&&<small className="field-error">{contact.formState.errors.email.message}</small>}</label>
+              <label className="field"><FieldLabel>Mobile number</FieldLabel><input type="tel" autoComplete="tel" required {...contact.register('phone')} placeholder="+91 98765 43210" aria-invalid={Boolean(contact.formState.errors.phone)}/><small className="field-hint">Include your country code when applicable.</small>{contact.formState.errors.phone&&<small className="field-error">{contact.formState.errors.phone.message}</small>}</label>
+              <label className="field"><FieldLabel>Current city</FieldLabel><input autoComplete="address-level2" required {...contact.register('city')} placeholder="Example: Mysuru" aria-invalid={Boolean(contact.formState.errors.city)}/>{contact.formState.errors.city&&<small className="field-error">{contact.formState.errors.city.message}</small>}</label></div>
+              <SaveButton saving={saving} feedback={feedback}/>
+            </form>}
+
+            {tab==='College & education'&&<form className="form-card account-form account-form-advanced" noValidate onSubmit={saveEducation}>
+              <div className="account-form-intro"><h3>Your academic background</h3><p>Add your most recent or current qualification. These details help keep your profile accurate.</p></div>
+              <label className="field"><FieldLabel>College or university</FieldLabel><input required {...education.register('college')} placeholder="College or university name" aria-invalid={Boolean(education.formState.errors.college)}/>{education.formState.errors.college&&<small className="field-error">{education.formState.errors.college.message}</small>}</label>
+              <div className="account-form-grid"><label className="field"><FieldLabel>Degree or program</FieldLabel><input required {...education.register('degree')} placeholder="BE, BTech, BCA, MBA…" aria-invalid={Boolean(education.formState.errors.degree)}/>{education.formState.errors.degree&&<small className="field-error">{education.formState.errors.degree.message}</small>}</label>
+              <label className="field"><FieldLabel>Branch / specialization</FieldLabel><input required {...education.register('branch')} placeholder="Computer Science and Engineering" aria-invalid={Boolean(education.formState.errors.branch)}/>{education.formState.errors.branch&&<small className="field-error">{education.formState.errors.branch.message}</small>}</label>
+              <label className="field"><FieldLabel>Graduation year</FieldLabel><input required {...education.register('graduationYear')} placeholder="2026" inputMode="numeric" maxLength={4} aria-invalid={Boolean(education.formState.errors.graduationYear)}/>{education.formState.errors.graduationYear&&<small className="field-error">{education.formState.errors.graduationYear.message}</small>}</label>
+              <label className="field"><FieldLabel optional>District</FieldLabel><input {...education.register('district')} placeholder="District" aria-invalid={Boolean(education.formState.errors.district)}/>{education.formState.errors.district&&<small className="field-error">{education.formState.errors.district.message}</small>}</label></div>
+              <SaveButton saving={saving} feedback={feedback}/>
+            </form>}
+
+            {tab==='Skills'&&<form className="form-card account-form account-form-advanced" noValidate onSubmit={saveSkills}>
+              <div className="account-form-intro"><h3>Show what you can work with</h3><p>Add at least three skills. Include technical skills and relevant tools you can genuinely use.</p></div>
+              <label className="field"><FieldLabel>Skills (minimum 3)</FieldLabel><textarea rows={5} required {...skills.register('skills')} placeholder="JavaScript, React, Python, SQL, Excel…" aria-invalid={Boolean(skills.formState.errors.skills)}/><small className="field-hint">Separate each skill with a comma. Example: JavaScript, React, Git.</small>{skills.formState.errors.skills&&<small className="field-error">{skills.formState.errors.skills.message}</small>}</label>
+              <div className="account-skills-tip"><Code2 size={18}/><span><b>Be precise.</b> Add specific tools, languages and methods instead of broad claims such as “computer skills”.</span></div>
+              <SaveButton saving={saving} feedback={feedback}/>
+            </form>}
+
+            {tab==='Career preferences'&&<form className="form-card account-form account-form-advanced" noValidate onSubmit={savePreferences}>
+              <div className="account-form-intro"><h3>Tell us what opportunity you want</h3><p>These preferences help KALIKE keep career discovery relevant. You can update them as your goals change.</p></div>
+              <label className="field"><FieldLabel>Target role</FieldLabel><input required {...preferences.register('role')} placeholder="Example: Frontend Developer, Graduate Engineer Trainee" aria-invalid={Boolean(preferences.formState.errors.role)}/>{preferences.formState.errors.role&&<small className="field-error">{preferences.formState.errors.role.message}</small>}</label>
+              <label className="field"><FieldLabel>Preferred location</FieldLabel><input required {...preferences.register('location')} placeholder="City, state, multiple locations or Remote" aria-invalid={Boolean(preferences.formState.errors.location)}/>{preferences.formState.errors.location&&<small className="field-error">{preferences.formState.errors.location.message}</small>}</label>
+              <label className="field"><FieldLabel>Opportunity type</FieldLabel><select required {...preferences.register('type')}><option value="Either">Internship or full-time</option><option value="Internship">Internship</option><option value="Full-time">Full-time</option></select>{preferences.formState.errors.type&&<small className="field-error">Choose an opportunity type.</small>}</label>
+              <SaveButton saving={saving} feedback={feedback}/>
+            </form>}
+
+            {tab==='Resume'&&<div className="resume-section resume-section-advanced"><div className="account-form-intro"><h3>Keep your resume ready</h3><p>A resume is recommended for applications, but it is not required to complete your KALIKE profile.</p></div><div className="account-resume-privacy"><ShieldCheck size={18}/><span><b>Private by default</b><small>Your file is stored securely and is available only through your authenticated account.</small></span><span className="optional-pill">OPTIONAL</span></div>{resume?<div className="resume-file"><span className="resume-file-icon"><FileText /></span><div><b>{resume.fileName}</b><small>{(resume.size/1024).toFixed(0)} KB · Private account file</small></div><div className="resume-actions"><button className="icon-button" aria-label="Download resume" onClick={()=>void downloadResume()}><Download size={17}/></button><label className="button button-outline button-small">Replace<input hidden type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={resumeBusy} onChange={(event)=>void handleResume(event.target.files?.[0])}/></label><button disabled={resumeBusy} className="icon-button danger-icon" aria-label="Delete resume" onClick={()=>void deleteResume()}><X size={17}/></button></div></div>:<label className="resume-drop resume-drop-advanced"><Upload size={25}/><b>{resumeBusy?'Uploading…':'Upload your resume'}</b><span>PDF or DOCX · up to 5 MB</span><input type="file" disabled={resumeBusy} accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(event)=>void handleResume(event.target.files?.[0])}/></label>}{resumeError&&<small className="field-error">{resumeError}</small>}{resumeMessage&&<SuccessMessage>{resumeMessage}</SuccessMessage>}</div>}
+          </section>
+        </div>
+      </>}
+    </>}
   </div>
 }
 function SaveButton({saving,feedback}:{saving:boolean;feedback:string}){return <div className="account-save-row"><button className="button button-primary" type="submit" disabled={saving}>{saving?'Saving…':'Save section'}</button>{feedback==='saved'&&<SuccessMessage>Changes saved to your account.</SuccessMessage>}{feedback&&feedback!=='saved'&&<BackendNotice>{feedback}</BackendNotice>}</div>}
