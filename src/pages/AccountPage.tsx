@@ -5,6 +5,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowRight, BadgeCheck, BriefcaseBusiness, CheckCircle2, Circle, Code2, FileText, GraduationCap, Mail, MapPin, Phone, Pencil, ShieldCheck, Target, Upload, UserRound, Download, X } from 'lucide-react'
 import { BackendNotice, PageTitle, SuccessMessage } from '../components/Common'
 import { api, apiBlob, ApiError } from '../lib/api'
+import { useApiQuery } from '../lib/useApiQuery'
+import { useAuth } from '../lib/authContext'
 
 const profileTabs=['Personal information','Contact details','College & education','Skills','Career preferences','Resume'] as const
 type ProfileTab=typeof profileTabs[number]
@@ -52,14 +54,11 @@ function FieldLabel({children,optional=false}:{children:string;optional?:boolean
 }
 
 export default function AccountPage(){
+  const {user}=useAuth()
   const [tab,setTab]=useState<ProfileTab>('Personal information')
   const [isEditing,setIsEditing]=useState(false)
-  const [isLoadingProfile,setIsLoadingProfile]=useState(true)
-  const [profile,setProfile]=useState<StudentProfile|null>(null)
   const [feedback,setFeedback]=useState('')
-  const [loadError,setLoadError]=useState('')
   const [saving,setSaving]=useState(false)
-  const [resume,setResume]=useState<ResumeInfo|null>(null)
   const [resumeBusy,setResumeBusy]=useState(false)
   const [resumeError,setResumeError]=useState('')
   const [resumeMessage,setResumeMessage]=useState('')
@@ -70,7 +69,6 @@ export default function AccountPage(){
   const preferences=useForm<PreferenceValues>({resolver:zodResolver(preferenceSchema),defaultValues:{role:'',location:'',type:'Either'}})
 
   const applyProfile=useCallback((data:StudentProfile)=>{
-    setProfile(data)
     personal.reset({name:data.fullName,headline:data.headline??'',about:data.about??''})
     contact.reset({email:data.email,phone:data.mobile??'',city:data.city??''})
     const first=data.education?.[0]
@@ -79,18 +77,28 @@ export default function AccountPage(){
     preferences.reset({role:data.careerPreferences?.role??'',location:data.careerPreferences?.location??'',type:data.careerPreferences?.type||'Either'})
   },[contact,education,personal,preferences,skills])
 
+  const accountQuery=useApiQuery<{profile:StudentProfile;resume:ResumeInfo|null}>(
+    `student:${user?.id??'unknown'}:account-overview`,
+    async()=>{
+      const [profile,resume]=await Promise.all([
+        api<StudentProfile>('/profiles/me'),
+        api<ResumeInfo>('/resumes/me').catch((error)=>{if(error instanceof ApiError&&error.status===404)return null;throw error}),
+      ])
+      return {profile,resume}
+    },
+    {enabled:Boolean(user?.id),staleTimeMs:45_000},
+  )
+  const profile=accountQuery.data?.profile??null
+  const resume=accountQuery.data?.resume??null
+  const isLoadingProfile=accountQuery.isLoading
+  const loadError=accountQuery.error?.message??''
   useEffect(()=>{
-    let active=true
-    void Promise.all([api<StudentProfile>('/profiles/me'),api<ResumeInfo>('/resumes/me').catch((error)=>{if(error instanceof ApiError&&error.status===404)return null;throw error})]).then(([data,storedResume])=>{
-      if(!active)return
-      applyProfile(data);setResume(storedResume);setLoadError('')
-    }).catch((error)=>{if(active)setLoadError(error instanceof Error?error.message:'Profile could not be loaded.')}).finally(()=>{if(active)setIsLoadingProfile(false)})
-    return ()=>{active=false}
-  },[applyProfile])
+    if(accountQuery.data&&!isEditing)applyProfile(accountQuery.data.profile)
+  },[accountQuery.data,applyProfile,isEditing])
 
   const save=async(body:Record<string,unknown>)=>{
     setSaving(true);setFeedback('')
-    try{const savedProfile=await api<StudentProfile>('/profiles/me',{method:'PATCH',body});applyProfile(savedProfile);setFeedback('saved');setIsEditing(false)}
+    try{const savedProfile=await api<StudentProfile>('/profiles/me',{method:'PATCH',body});accountQuery.setData((current)=>({profile:savedProfile,resume:current?.resume??null}));applyProfile(savedProfile);setFeedback('saved');setIsEditing(false)}
     catch(error){setFeedback(error instanceof Error?error.message:'Your changes could not be saved.')}
     finally{setSaving(false)}
   }
@@ -105,7 +113,7 @@ export default function AccountPage(){
     if(!/\.(pdf|docx)$/i.test(file.name)){setResumeError('Choose a PDF or DOCX file.');return}
     if(file.size>5*1024*1024){setResumeError('Resume must be 5 MB or smaller.');return}
     const form=new FormData();form.append('resume',file);setResumeBusy(true)
-    try{const result=await api<ResumeInfo>('/resumes',{method:'POST',body:form});setResume(result);setResumeMessage('Resume uploaded securely to your account.')}
+    try{const result=await api<ResumeInfo>('/resumes',{method:'POST',body:form});accountQuery.setData((current)=>current?{...current,resume:result}:current);setResumeMessage('Resume uploaded securely to your account.')}
     catch(error){setResumeError(error instanceof Error?error.message:'Resume upload failed.')}
     finally{setResumeBusy(false)}
   }
@@ -113,7 +121,7 @@ export default function AccountPage(){
     try{const result=await apiBlob('/resumes/me/download');const url=URL.createObjectURL(result.blob);const link=document.createElement('a');link.href=url;link.download=result.fileName;link.click();URL.revokeObjectURL(url)}
     catch(error){setResumeError(error instanceof Error?error.message:'Resume download failed.')}
   }
-  const deleteResume=async()=>{setResumeBusy(true);setResumeError('');setResumeMessage('');try{await api('/resumes/me',{method:'DELETE'});setResume(null);setResumeMessage('Resume deleted from your account.')}catch(error){setResumeError(error instanceof Error?error.message:'Resume could not be deleted.')}finally{setResumeBusy(false)}}
+  const deleteResume=async()=>{setResumeBusy(true);setResumeError('');setResumeMessage('');try{await api('/resumes/me',{method:'DELETE'});accountQuery.setData((current)=>current?{...current,resume:null}:current);setResumeMessage('Resume deleted from your account.')}catch(error){setResumeError(error instanceof Error?error.message:'Resume could not be deleted.')}finally{setResumeBusy(false)}}
 
   const score=useMemo(()=>getProfileScore(profile),[profile])
   const nextIncomplete=requiredTabs.find((item)=>!score.sections[item])??'Resume'
