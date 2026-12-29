@@ -96,6 +96,12 @@ export function useApiQuery<T>(
     await runQuery(entry, () => fetcherRef.current())
   }, [entry])
 
+  const setData = useCallback((next: T | ((current: T | undefined) => T | undefined)) => {
+    const current = entry.snapshot.data as T | undefined
+    const value = typeof next === 'function' ? (next as (current: T | undefined) => T | undefined)(current) : next
+    if (value !== undefined) publish(entry, { data: value, error: null, updatedAt: Date.now(), isFetching: entry.snapshot.isFetching })
+  }, [entry])
+
   useEffect(() => {
     if (!enabled) return
     const refreshIfStale = () => {
@@ -122,5 +128,6 @@ export function useApiQuery<T>(
     isFetching: snapshot.isFetching,
     updatedAt: snapshot.updatedAt,
     refetch,
+    setData,
   }
 }
