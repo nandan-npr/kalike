@@ -5,6 +5,8 @@ import type { Edge, Node, NodeProps, NodeTypes } from '@xyflow/react'
 import { ArrowLeft, ArrowUpRight, BookOpen, Bookmark, BookmarkCheck, ChevronDown, ChevronRight, PanelRightClose, Search, X } from 'lucide-react'
 import { BackendNotice, ProgressBadge } from '../components/Common'
 import { api } from '../lib/api'
+import { useApiQuery } from '../lib/useApiQuery'
+import { useAuth } from '../lib/authContext'
 import { progressOptions, useProgressStore } from '../lib/progress'
 import type { ProgressStatus } from '../lib/progress'
 import type { LearningLink, RoadmapKind, Topic } from '../data/catalog'
@@ -114,6 +116,7 @@ function TopicPanel({topic,close,status,onStatus,saving,error}:{topic:Topic;clos
 }
 
 export default function RoadmapDetailPage(){
+  const {user}=useAuth()
   const {roadmapId=''}=useParams()
   const [searchParams]=useSearchParams()
   const resumeTopic=searchParams.get('topic')
@@ -121,29 +124,42 @@ export default function RoadmapDetailPage(){
   const status=useProgressStore((store)=>store.status)
   const setStatus=useProgressStore((store)=>store.setStatus)
   const hydrateProgress=useProgressStore((store)=>store.hydrate)
-  const [roadmap,setRoadmap]=useState<RoadmapData|null>(null)
-  const [loadedSlug,setLoadedSlug]=useState('')
-  const [loadError,setLoadError]=useState('')
   const [selected,setSelected]=useState<string|null>(null)
   const [search,setSearch]=useState('')
   const [collapsed,setCollapsed]=useState<number[]>([])
   const [saving,setSaving]=useState(false)
   const [progressError,setProgressError]=useState('')
-  const [isSaved,setIsSaved]=useState(false)
   const [savingRoadmap,setSavingRoadmap]=useState(false)
   const [saveError,setSaveError]=useState('')
-  const loading=loadedSlug!==roadmapId
-  const currentError=loading?'':loadError
+  const roadmapQuery=useApiQuery<{detail:RoadmapData;progress:ProgressData}>(
+    `student:${user?.id??'unknown'}:roadmap:${roadmapId}`,
+    async()=>{
+      const [detail,progress]=await Promise.all([
+        api<RoadmapData>(`/roadmaps/${encodeURIComponent(roadmapId)}`),
+        api<ProgressData>(`/progress/roadmaps/${encodeURIComponent(roadmapId)}`),
+      ])
+      return {detail,progress}
+    },
+    {enabled:Boolean(user?.id&&roadmapId),staleTimeMs:60_000},
+  )
+  const roadmap=roadmapQuery.data?.detail??null
+  const progress=roadmapQuery.data?.progress
+  const loading=roadmapQuery.isLoading
+  const currentError=roadmapQuery.error?.message??''
+  const isSaved=Boolean(progress?.isSaved)
   const toggleBranch=useCallback((lane:number)=>setCollapsed((current)=>current.includes(lane)?current.filter((item)=>item!==lane):[...current,lane]),[])
   const openTopic=useCallback((id:string)=>{if(id.startsWith('__toggle-')){toggleBranch(Number(id.slice(9)));return}if(id.startsWith('__roadmap-')){navigate(`/app/roadmaps/${id.slice(10)}`);return}setSelected(id)},[navigate,toggleBranch])
 
   useEffect(()=>{
-    const controller=new AbortController()
-    void Promise.all([api<RoadmapData>(`/roadmaps/${encodeURIComponent(roadmapId)}`,{signal:controller.signal}),api<ProgressData>(`/progress/roadmaps/${encodeURIComponent(roadmapId)}`,{signal:controller.signal})]).then(([detail,progress])=>{setRoadmap(detail);setLoadError('');setSelected(resumeTopic&&detail.entries.some((entry)=>entry.kind==='topic'&&entry.canonicalId===resumeTopic)?resumeTopic:null);setProgressError('');setIsSaved(Boolean(progress.isSaved));hydrateProgress(progress.entries)}).catch((error:unknown)=>{if(!controller.signal.aborted){setRoadmap(null);setLoadError(error instanceof Error?error.message:'Roadmap could not be loaded.')}}).finally(()=>{if(!controller.signal.aborted)setLoadedSlug(roadmapId)})
-    return ()=>controller.abort()
-  },[roadmapId,hydrateProgress,resumeTopic])
+    if(!roadmapQuery.data)return
+    const detail=roadmapQuery.data.detail
+    const savedProgress=roadmapQuery.data.progress
+    setSelected(resumeTopic&&detail.entries.some((entry)=>entry.kind==='topic'&&entry.canonicalId===resumeTopic)?resumeTopic:null)
+    setProgressError('')
+    hydrateProgress(savedProgress.entries)
+  },[roadmapQuery.data,hydrateProgress,resumeTopic])
 
-  const data=loading?null:roadmap
+  const data=roadmap
   const topicMap=useMemo(()=>Object.fromEntries((data?.entries??[]).filter((entry):entry is Extract<ApiEntry,{kind:'topic'}>=>entry.kind==='topic'&&Boolean(entry.topic)).map((entry)=>[entry.canonicalId,toTopic(entry.topic!)])),[data])
   const refs=useMemo(()=>data?.entries.map((entry)=>entry.kind==='topic'?entry.canonicalId:`path:${entry.slug}`)??[],[data])
   const graph=useMemo(()=>data?makeGraph(data,refs,topicMap,status,selected,openTopic,collapsed):{nodes:[],edges:[]},[data,refs,topicMap,status,selected,openTopic,collapsed])
@@ -156,8 +172,8 @@ export default function RoadmapDetailPage(){
   const titleForBranch=(slug:string)=>{const branch=data?.entries.find((entry)=>entry.kind==='roadmap'&&entry.slug===slug);return branch?.kind==='roadmap'?branch.title:slug}
   const matching=refs.filter((id)=>id.toLowerCase().includes(search.toLowerCase())||(id.startsWith('path:')?titleForBranch(id.slice(5)).toLowerCase().includes(search.toLowerCase()):(topicMap[id]?.title.toLowerCase().includes(search.toLowerCase())??false)))
   const fitViewOptions={padding:.18,minZoom:.15,maxZoom:1.5}
-  const changeStatus=async(topicId:string,value:ProgressStatus)=>{setSaving(true);setProgressError('');try{await setStatus(topicId,value,roadmapId);setIsSaved(true)}catch(error){setProgressError(error instanceof Error?error.message:'Progress could not be saved.')}finally{setSaving(false)}}
-  const toggleSaved=async()=>{setSavingRoadmap(true);setSaveError('');try{await api('/progress/roadmaps/'+encodeURIComponent(roadmapId),{method:isSaved?'DELETE':'POST'});setIsSaved(!isSaved)}catch(error){setSaveError(error instanceof Error?error.message:'Roadmap could not be updated.')}finally{setSavingRoadmap(false)}}
+  const changeStatus=async(topicId:string,value:ProgressStatus)=>{setSaving(true);setProgressError('');try{await setStatus(topicId,value,roadmapId);roadmapQuery.setData((current)=>current?{...current,progress:{...current.progress,isSaved:true}}:current)}catch(error){setProgressError(error instanceof Error?error.message:'Progress could not be saved.')}finally{setSaving(false)}}
+  const toggleSaved=async()=>{setSavingRoadmap(true);setSaveError('');try{await api('/progress/roadmaps/'+encodeURIComponent(roadmapId),{method:isSaved?'DELETE':'POST'});roadmapQuery.setData((current)=>current?{...current,progress:{...current.progress,isSaved:!isSaved}}:current)}catch(error){setSaveError(error instanceof Error?error.message:'Roadmap could not be updated.')}finally{setSavingRoadmap(false)}}
 
   if(loading)return <div className="loading-page" role="status">Loading roadmap…</div>
   if(!data)return <div className="not-found inside-workspace"><span className="eyebrow">Roadmap unavailable</span><h1>{currentError?'This learning path could not be loaded.':'That learning path isn’t available.'}</h1>{currentError&&<BackendNotice>{currentError}</BackendNotice>}<Link to="/app/roadmaps" className="button button-primary">Back to roadmaps</Link></div>
