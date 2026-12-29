@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import multer from 'multer'
 import { requireAuth, requireRole } from '../http/auth.js'
-import { asyncRoute, HttpError } from '../http/errors.js'
+import { asyncRoute, HttpError, routeParam } from '../http/errors.js'
 import { JobListing } from '../models/JobListing.js'
 import { HrContact } from '../models/HrContact.js'
 import { EmployeeReferral } from '../models/EmployeeReferral.js'
@@ -27,7 +27,7 @@ function getFile(req:import('express').Request){
  return req.file
 }
 router.post('/:entity/preview',upload.single('file'),asyncRoute(async(req,res)=>{
- const entity=importEntity(req.params.entity)
+ const entity=importEntity(routeParam(req.params.entity,'Import entity'))
  const file=getFile(req)
  const prepared=await prepareAdminSpreadsheet(file.buffer,file.originalname,entity)
  res.json({data:toImportPreview(prepared)})
@@ -45,7 +45,7 @@ router.post('/:entity/commit',upload.single('file'),asyncRoute(async(req,res)=>{
    const base={createdBy:req.auth!.userId,updatedBy:req.auth!.userId}
    if(entity==='jobs'){
     const data=row.data as JobImport
-    await JobListing.create({...data,applyUrl:data.applicationUrl,sourceUrl:data.source,sourceUrls:[data.source],verified:false,verificationDate:null,status:'active',published:false,...base})
+    await JobListing.create({...data,applyUrl:data.applicationUrl,sourceUrl:data.source,sourceUrls:[data.source],verificationDate:null,status:'active',published:false,...base})
    }else if(entity==='hr'){
     const data=row.data as HrImport
     await HrContact.create({...data,sourceUrl:data.verificationSource,sourceUrls:[data.verificationSource],verifiedAt:null,verificationDate:null,...base})

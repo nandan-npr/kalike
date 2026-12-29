@@ -7,7 +7,8 @@ import { EmployeeReferral } from '../models/EmployeeReferral.js'
 
 export type ImportEntity='jobs'|'hr'|'referrals'
 export type JobImport={company:string;title:string;description:string;eligibility:string;requiredSkills:string[];district:string;city:string;industry:string;experience:string;employmentType:'Internship'|'Apprenticeship'|'Full-time'|'Not specified';salary:string|null;deadline:Date|null;applicationUrl:string;source:string;location:string}
-export type HrImport={name:string;company:string;phone:string|null;email:string;district:string;verificationSource:string;emailType:string;location:string;linkedinUrl:string|null;verificationNote:string}
+export type HrEmailType='individual_professional'|'public_professional_email'|'official_named_contact'|'public_hr_contact'|'shared_company_hr_mailbox'|'shared_company_recruitment_mailbox'|'not_publicly_listed'
+export type HrImport={name:string;company:string;phone:string|null;email:string;district:string;verificationSource:string;emailType:HrEmailType;location:string;linkedinUrl:string|null;verificationNote:string}
 export type ReferralImport={name:string;company:string;designation:string;totalExperience:number;companyExperience:number;location:string;email:string;linkedinUrl:string|null;skills:string[]}
 type ImportData=JobImport|HrImport|ReferralImport
 type ParsedRow={sheet:string;row:number;data?:ImportData;status:'ready'|'invalid'|'duplicate';message:string;display:Record<string,string>}
@@ -94,6 +95,7 @@ function getCellText(cell:ExcelJS.Cell):string{
  if(value===null||value===undefined)return ''
  if(value instanceof Date)return value.toISOString()
  if(typeof value==='object'){
+  if('hyperlink' in value&&typeof value.hyperlink==='string')return value.hyperlink.trim()
   if('text' in value&&typeof value.text==='string')return value.text.trim()
   if('richText' in value&&Array.isArray(value.richText))return value.richText.map(item=>item.text).join('').trim()
   if('result' in value&&value.result!==null&&value.result!==undefined)return String(value.result).trim()
@@ -224,7 +226,7 @@ export async function prepareAdminSpreadsheet(buffer:Buffer,fileName:string,enti
  if(buffer.length>MAX_FILE_BYTES)throw new HttpError(413,'IMPORT_FILE_TOO_LARGE','Excel workbooks must be 5 MB or smaller.')
  if(buffer[0]!==0x50||buffer[1]!==0x4b)throw new HttpError(415,'IMPORT_XLSX_REQUIRED','Upload a modern .xlsx Excel workbook. Legacy .xls files are not supported.')
  const workbook=new ExcelJS.Workbook()
- try{await workbook.xlsx.load(buffer)}catch{throw new HttpError(422,'IMPORT_WORKBOOK_INVALID','KALIKE could not read this Excel workbook. Re-save it as .xlsx and try again.')}
+ try{await workbook.xlsx.load(buffer as unknown as Parameters<typeof workbook.xlsx.load>[0])}catch{throw new HttpError(422,'IMPORT_WORKBOOK_INVALID','KALIKE could not read this Excel workbook. Re-save it as .xlsx and try again.')}
  if(workbook.worksheets.length>MAX_SHEETS)throw new HttpError(422,'IMPORT_TOO_MANY_SHEETS','A workbook can contain at most '+MAX_SHEETS+' worksheets.')
  const rows:ParsedRow[]=[]
  const sheets:SheetReport[]=[]
