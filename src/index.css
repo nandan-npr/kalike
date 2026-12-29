@@ -902,7 +902,7 @@ html[data-theme='dark'] .roadmap-breadcrumb,html[data-theme='dark'] .canvas-hint
 .required-mark,.optional-mark { font-style:normal; font-size:8px; font-weight:800; }
 .required-mark { color:#a62a20; }
 .optional-mark { color:#999084; }
-.account-form-advanced .field input,.account-form-advanced .field textarea,.account-form-advanced .field select { width:100%; min-height:42px; padding:10px 11px; border:1px solid #e5ded3; border-radius:8px; background:#fffdfa; color:#302c26; font:500 11px/1.45 inherit; outline:none; transition:border-color .15s,box-shadow .15s; }
+.account-form-advanced .field input,.account-form-advanced .field textarea,.account-form-advanced .field select { width:100%; min-height:42px; padding:10px 11px; border:1px solid #e5ded3; border-radius:8px; background:#fffdfa; color:#302c26; font:inherit; font-size:11px; line-height:1.45; outline:none; transition:border-color .15s,box-shadow .15s; }
 .account-form-advanced .field textarea { min-height:110px; resize:vertical; }
 .account-form-advanced .field input:focus,.account-form-advanced .field textarea:focus,.account-form-advanced .field select:focus { border-color:#c68b54; box-shadow:0 0 0 3px rgba(198,139,84,.12); }
 .account-form-advanced .field [aria-invalid=true] { border-color:#c14b40; }
