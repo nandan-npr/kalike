@@ -65,7 +65,7 @@ function getYouTubeEmbedUrl(rawUrl:string):string|null{
     const host=url.hostname.toLowerCase()
     const id=host==='youtu.be'?url.pathname.split('/').filter(Boolean)[0]:url.searchParams.get('v')??url.pathname.match(/\/embed\/([^/]+)/)?.[1]
     if(!id||!/^[a-zA-Z0-9_-]{11}$/.test(id))return null
-    return \`https://www.youtube-nocookie.com/embed/\${id}?autoplay=1&rel=0\`
+    return 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0'
   }catch{return null}
 }
 
