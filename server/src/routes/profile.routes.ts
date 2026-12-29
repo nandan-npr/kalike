@@ -6,14 +6,28 @@ import { StudentProfile } from '../models/StudentProfile.js'
 import { User } from '../models/User.js'
 
 const router=Router()
-const educationSchema=z.object({school:z.string().max(180).optional(),degree:z.string().max(140).optional(),branch:z.string().max(140).optional(),graduationYear:z.number().int().min(1900).max(2200).optional(),district:z.string().max(120).optional()})
+const mobileSchema=z.string().trim().regex(/^[+]?([0-9][\s-]?){8,14}[0-9]$/,'Enter a valid mobile number.')
+const educationSchema=z.object({
+  school:z.string().trim().min(2).max(180),
+  degree:z.string().trim().min(2).max(140),
+  branch:z.string().trim().min(2).max(140),
+  graduationYear:z.number().int().min(1900).max(2200),
+  district:z.string().trim().max(120).optional(),
+})
 const updateSchema=z.object({
   fullName:z.string().trim().min(2).max(120).optional(),
   email:z.email().transform((value)=>value.toLowerCase().trim()).optional(),
-  mobile:z.string().trim().min(8).max(32).optional(),
-  headline:z.string().trim().max(120).optional(),about:z.string().trim().max(1000).optional(),city:z.string().trim().max(120).optional(),
-  education:z.array(educationSchema).max(12).optional(),skills:z.array(z.string().trim().min(1).max(80)).max(100).optional(),
-  careerPreferences:z.object({role:z.string().trim().max(140),location:z.string().trim().max(140),type:z.enum(['Internship','Full-time','Either',''])}).optional(),
+  mobile:mobileSchema.optional(),
+  headline:z.string().trim().min(5).max(120).optional(),
+  about:z.string().trim().max(1000).optional(),
+  city:z.string().trim().min(2).max(120).optional(),
+  education:z.array(educationSchema).max(12).optional(),
+  skills:z.array(z.string().trim().min(1).max(80)).min(3,'Add at least 3 skills.').max(100).optional(),
+  careerPreferences:z.object({
+    role:z.string().trim().min(2).max(140),
+    location:z.string().trim().min(2).max(140),
+    type:z.enum(['Internship','Full-time','Either']),
+  }).optional(),
 })
 router.use(requireAuth,requireRole('student'))
 
