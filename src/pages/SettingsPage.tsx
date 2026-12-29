@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowRight, CalendarClock, Check, CheckCircle2, Laptop, LockKeyhole, LogOut, Monitor, Moon, Palette, RefreshCw, ShieldCheck, Sun, UserRound, X } from 'lucide-react'
+import { ArrowRight, CalendarClock, Check, CheckCircle2, Laptop, LockKeyhole, LogOut, Monitor, Moon, Palette, RefreshCw, ShieldCheck, Sun } from 'lucide-react'
 import { BackendNotice, PageTitle, SuccessMessage } from '../components/Common'
 import { usePreferenceStore, type WorkspaceStartPage } from '../lib/preferences'
 import { api } from '../lib/api'
@@ -96,7 +96,6 @@ export default function SettingsPage(){
     finally{setLogoutBusy(false)}
   }
 
-  const otherSessions=sessions.filter((session)=>!session.isCurrent)
   return <div className="settings-page settings-page-advanced">
     <PageTitle eyebrow="YOUR WORKSPACE" title="Settings" description="Personalise KALIKE, manage account security and control where your account is signed in." />
 
