@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowRight, BadgeCheck, BriefcaseBusiness, CheckCircle2, Circle, Code2, FileText, GraduationCap, Mail, MapPin, ShieldCheck, Target, Upload, UserRound, Download, X } from 'lucide-react'
+import { ArrowRight, BadgeCheck, CheckCircle2, Circle, Code2, FileText, GraduationCap, Mail, ShieldCheck, Target, Upload, UserRound, Download, X } from 'lucide-react'
 import { BackendNotice, PageTitle, SuccessMessage } from '../components/Common'
 import { api, apiBlob, ApiError } from '../lib/api'
 
@@ -42,7 +42,8 @@ function getProfileScore(profile:StudentProfile|null){
     'Career preferences':Boolean(profile.careerPreferences?.role?.trim()&&profile.careerPreferences?.location?.trim()&&profile.careerPreferences?.type),
     'Resume':false,
   }
-  const completed=(sections['Personal information']?2:0)+(sections['Contact details']?3:0)+(sections['College & education']?4:0)+(Math.min(3,profile.skills?.filter((skill)=>skill.trim()).length??0))+(sections['Career preferences']?3:0)
+  const educationFields=education?[education.school,education.degree,education.branch].filter((value)=>Boolean(value?.trim())).length+(education.graduationYear?1:0):0
+  const completed=(profile.fullName?.trim()?1:0)+(profile.headline?.trim().length>=5?1:0)+(profile.email?.trim()?1:0)+(profile.mobile?.replace(/\\D/g,'').length>=10?1:0)+(profile.city?.trim().length>=2?1:0)+educationFields+Math.min(3,profile.skills?.filter((skill)=>skill.trim()).length??0)+(profile.careerPreferences?.role?.trim()?1:0)+(profile.careerPreferences?.location?.trim()?1:0)+(profile.careerPreferences?.type?1:0)
   return {completed,total:15,percentage:Math.round(completed/15*100),sections}
 }
 function initials(name:string){return name.split(/\s+/).filter(Boolean).slice(0,2).map((part)=>part[0]?.toUpperCase()??'').join('')||'K'}
@@ -120,7 +121,7 @@ export default function AccountPage(){
   const score=useMemo(()=>getProfileScore(profile),[profile])
   const nextIncomplete=requiredTabs.find((item)=>!score.sections[item])??'Resume'
   const activeIndex=profileTabs.indexOf(tab)+1
-  const sectionComplete=score.sections[tab]??Boolean(resume)
+  const sectionComplete=tab==='Resume'?Boolean(resume):score.sections[tab]
 
   return <div className="account-page account-page-advanced">
     <PageTitle eyebrow="YOUR PROFESSIONAL IDENTITY" title="My profile" description="Build a complete profile so KALIKE can make your learning and career experience more relevant." />
