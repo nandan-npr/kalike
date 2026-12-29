@@ -11,6 +11,8 @@ import { RoadmapTopic } from '../src/models/RoadmapTopic.js'
 import { LearningResource } from '../src/models/LearningResource.js'
 import { PasswordResetToken } from '../src/models/PasswordResetToken.js'
 import { StudentProfile } from '../src/models/StudentProfile.js'
+import { StudentLearningActivity } from '../src/models/StudentLearningActivity.js'
+import { StudentRoadmap } from '../src/models/StudentRoadmap.js'
 import { StudentTopicProgress } from '../src/models/StudentTopicProgress.js'
 import { User } from '../src/models/User.js'
 import { hashPassword } from '../src/services/passwords.js'
@@ -213,6 +215,37 @@ describe('KALIKE API',()=>{
     const isolatedProgress=await isolated.agent.get('/api/v1/progress/roadmaps/javascript').expect(200)
     expect(isolatedProgress.body.data.entries[0].status).toBe('locked')
     expect(await StudentTopicProgress.countDocuments()).toBe(1)
+  })
+
+  it('builds a private learning overview from saved roadmaps and actual progress activity',async()=>{
+    const student=await makeStudent({email:'learning-dashboard@example.test'})
+    const isolated=await makeStudent({email:'learning-dashboard-isolated@example.test'})
+    const javascript=await RoadmapTopic.create({canonicalId:'dashboard-javascript',title:'JavaScript Foundations',description:'Learn JavaScript fundamentals.',learningObjectives:'Variables and functions.',whyItMatters:'It powers web apps.',prerequisiteIds:[],exercise:'Write a function.',project:'Build a small calculator.'})
+    await CareerRoadmap.create({slug:'dashboard-frontend',title:'Frontend Developer',description:'Build user interfaces.',category:'Engineering',topicCount:1,topicRefs:[{kind:'topic',refId:javascript._id,canonicalId:javascript.canonicalId,order:0}]})
+
+    const empty=await student.agent.get('/api/v1/progress/overview').expect(200)
+    expect(empty.body.data.stats).toEqual({completedTopics:0,inProgressTopics:0,trackedTopics:0,savedRoadmaps:0})
+    expect(empty.body.data.roadmaps).toEqual([])
+    await student.agent.post('/api/v1/progress/roadmaps/dashboard-frontend').expect(201)
+    await student.agent.put('/api/v1/progress/topics/dashboard-javascript?roadmap=dashboard-frontend').send({status:'in-progress'}).expect(200)
+    await student.agent.put('/api/v1/progress/topics/dashboard-javascript?roadmap=dashboard-frontend').send({status:'completed'}).expect(200)
+
+    const overview=await student.agent.get('/api/v1/progress/overview').expect(200)
+    expect(overview.body.data.stats).toEqual({completedTopics:1,inProgressTopics:0,trackedTopics:1,savedRoadmaps:1})
+    expect(overview.body.data.roadmaps[0]).toMatchObject({slug:'dashboard-frontend',title:'Frontend Developer',total:1,completed:1,percentage:100})
+    expect(overview.body.data.activityDays).toHaveLength(1)
+    expect(overview.body.data.activityDays[0].count).toBe(2)
+    expect(overview.body.data.recentActivity[0]).toMatchObject({topicId:'dashboard-javascript',title:'JavaScript Foundations',kind:'topic-completed'})
+    expect(overview.body.data.continueLearning).toBeNull()
+    expect(await StudentLearningActivity.countDocuments()).toBe(2)
+    expect(await StudentRoadmap.countDocuments()).toBe(1)
+
+    const privateOverview=await isolated.agent.get('/api/v1/progress/overview').expect(200)
+    expect(privateOverview.body.data.stats.savedRoadmaps).toBe(0)
+    expect(privateOverview.body.data.stats.completedTopics).toBe(0)
+    await student.agent.delete('/api/v1/progress/roadmaps/dashboard-frontend').expect(200)
+    const afterRemove=await student.agent.get('/api/v1/progress/overview').expect(200)
+    expect(afterRemove.body.data.roadmaps).toEqual([])
   })
 
   it('enforces admin roles and supports verified job CRUD with audit records',async()=>{

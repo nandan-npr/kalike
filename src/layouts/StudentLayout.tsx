@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { BookOpen, BriefcaseBusiness, ContactRound, GraduationCap, LayoutDashboard, LogOut, Menu, Settings, UserRound, UsersRound, X } from 'lucide-react'
 import { BackendNotice, Brand } from '../components/Common'
@@ -31,7 +31,7 @@ export default function StudentLayout() {
   if (authError) return <main className="not-found inside-workspace"><h1>We couldn’t restore your session.</h1><BackendNotice>{authError}</BackendNotice><button className="button button-primary" onClick={() => void reload()}>Try again</button></main>
   if (!user) return <Navigate to="/signin" replace state={{ from: location.pathname }} />
   if (user.role !== 'student') return <Navigate to="/admin" replace />
-  return <div className="workspace-shell">
+  return <div className={`workspace-shell ${open?'navigation-open':''}`}>
     <button className="mobile-menu-button" aria-label={open ? 'Close navigation' : 'Open navigation'} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
     {open && <button className="sidebar-scrim" aria-label="Close navigation" onClick={close} />}
     <aside className={`workspace-sidebar ${open ? 'sidebar-open' : ''}`}>

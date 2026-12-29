@@ -58,7 +58,9 @@ router.get('/overview',asyncRoute(async(req,res)=>{
   const inProgressTopics=progressItems.filter((item)=>item.status==='in-progress').length
   const trackedTopics=progressItems.filter((item)=>item.status!=='locked').length
   const recent=recentActivities.map((item)=>({topicId:item.canonicalTopicId,roadmapSlug:item.roadmapSlug??null,status:item.status,kind:item.kind,createdAt:item.createdAt.toISOString()}))
-  const continueActivity=recent.find((item)=>item.status==='in-progress'||item.status==='available')
+  const currentLearning=progressItems.find((item)=>item.status==='in-progress'||item.status==='available')
+  const continueHistory=currentLearning?recentActivities.find((item)=>item.canonicalTopicId===currentLearning.canonicalTopicId&&item.roadmapSlug):null
+  const continueActivity=currentLearning?{topicId:currentLearning.canonicalTopicId,roadmapSlug:continueHistory?.roadmapSlug??null,status:currentLearning.status,createdAt:currentLearning.updatedAt.toISOString()}:null
   const continueTopic=continueActivity?await RoadmapTopic.findOne({canonicalId:continueActivity.topicId}).select('title').lean():null
   const recentTopicIds=[...new Set(recent.slice(0,8).map((item)=>item.topicId))]
   const recentTopics=await RoadmapTopic.find({canonicalId:{$in:recentTopicIds}}).select('canonicalId title').lean()
