@@ -43,7 +43,7 @@ export default function StudentLayout() {
       </nav>
       <div className="sidebar-bottom">
         <div className="sidebar-caption">YOUR SPACE</div>
-        <NavLink to="/app/account" onClick={close} className={({isActive}) => `sidebar-link ${isActive ? 'active' : ''}`}><UserRound size={19} /><span>Account</span></NavLink>
+        <NavLink to="/app/account" onClick={close} className={({isActive}) => `sidebar-link ${isActive ? 'active' : ''}`}><UserRound size={19} /><span>My Profile</span></NavLink>
         <NavLink to="/app/settings" onClick={close} className={({isActive}) => `sidebar-link ${isActive ? 'active' : ''}`}><Settings size={19} /><span>Settings</span></NavLink>
         <div className="sidebar-user"><span className="avatar"><GraduationCap size={18} /></span><div><b>{user.fullName}</b><small>{user.email}</small></div></div>
         <button className="sidebar-link" disabled={loggingOut} onClick={() => { void signOut() }}><LogOut size={19}/><span>{loggingOut?'Signing out…':'Sign out'}</span></button>
