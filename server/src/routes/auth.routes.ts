@@ -85,8 +85,9 @@ router.get('/sessions',requireAuth,asyncRoute(async(req,res)=>{
 }))
 
 router.delete('/sessions/:sessionId',requireAuth,asyncRoute(async(req,res)=>{
-  const sessionId=req.params.sessionId
-  if(!/^[a-f0-9]{24}$/i.test(sessionId))throw new HttpError(400,'SESSION_ID_INVALID','Session ID is invalid.')
+  const rawSessionId=req.params.sessionId
+  const sessionId=Array.isArray(rawSessionId)?rawSessionId[0]:rawSessionId
+  if(typeof sessionId!=='string'||!/^[a-f0-9]{24}$/i.test(sessionId))throw new HttpError(400,'SESSION_ID_INVALID','Session ID is invalid.')
   if(sessionId===req.auth!.sessionId.toString())throw new HttpError(400,'CURRENT_SESSION_PROTECTED','Use Sign out on this device to end your current session.')
   const removed=await AuthSession.findOneAndDelete({_id:sessionId,userId:req.auth!.userId,expiresAt:{$gt:new Date()}})
   if(!removed)throw new HttpError(404,'SESSION_NOT_FOUND','That active session could not be found.')
