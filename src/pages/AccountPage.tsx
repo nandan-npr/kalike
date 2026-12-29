@@ -43,7 +43,7 @@ function getProfileScore(profile:StudentProfile|null){
     'Resume':false,
   }
   const educationFields=education?[education.school,education.degree,education.branch].filter((value)=>Boolean(value?.trim())).length+(education.graduationYear?1:0):0
-  const completed=(profile.fullName?.trim()?1:0)+(profile.headline?.trim().length>=5?1:0)+(profile.email?.trim()?1:0)+(profile.mobile?.replace(/\\D/g,'').length>=10?1:0)+(profile.city?.trim().length>=2?1:0)+educationFields+Math.min(3,profile.skills?.filter((skill)=>skill.trim()).length??0)+(profile.careerPreferences?.role?.trim()?1:0)+(profile.careerPreferences?.location?.trim()?1:0)+(profile.careerPreferences?.type?1:0)
+  const completed=(profile.fullName?.trim()?1:0)+(profile.headline?.trim().length>=5?1:0)+(profile.email?.trim()?1:0)+(profile.mobile?.replace(/\D/g,'').length>=10?1:0)+(profile.city?.trim().length>=2?1:0)+educationFields+Math.min(3,profile.skills?.filter((skill)=>skill.trim()).length??0)+(profile.careerPreferences?.role?.trim()?1:0)+(profile.careerPreferences?.location?.trim()?1:0)+(profile.careerPreferences?.type?1:0)
   return {completed,total:15,percentage:Math.round(completed/15*100),sections}
 }
 function initials(name:string){return name.split(/\s+/).filter(Boolean).slice(0,2).map((part)=>part[0]?.toUpperCase()??'').join('')||'K'}
