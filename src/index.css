@@ -649,3 +649,10 @@ html[data-theme='dark'] .roadmap-breadcrumb,html[data-theme='dark'] .canvas-hint
  .learning-resource-list { padding-left:35px; }
  .recommended-video { padding:10px; }
 }
+
+
+/* Keep roadmap nodes anchored: hover may highlight a card but never shift it. */
+.flow-node:hover { transform: none; }
+.flow-node { cursor: pointer; }
+.roadmap-canvas .react-flow__pane { cursor: default; }
+.roadmap-canvas .react-flow__controls button { cursor: pointer; }
