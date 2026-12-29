@@ -2,8 +2,6 @@ import { ApiError, api, apiRequest } from './api'
 import { prefetchApiQuery } from './useApiQuery'
 
 type RoadmapPayload = { detail: unknown; progress: unknown }
-type PaginatedPayload = { items: unknown[]; pages: number; total: number }
-
 type StudentRouteData =
   | { overview: unknown }
   | { dailyTargetMinutes: number; todaySeconds: number; todayMinutes: number; todaySessions: unknown[] }
@@ -40,10 +38,6 @@ export function preloadStudentRoute(pathname: string) {
 }
 
 export function preloadStudentRouteData(pathname: string, userId: string) {
-  const urlKey = (base: string, params: URLSearchParams) => params.toString()
-    ? `student:${userId}:${base}:${params.toString()}`
-    : `student:${userId}:${base}`
-
   if (pathname === '/app/my-learning') {
     prefetchApiQuery('student:' + userId + ':progress-overview', async () =>
       (await apiRequest<unknown>('/progress/overview')).data, 20_000)
