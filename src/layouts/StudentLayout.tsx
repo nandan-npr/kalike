@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, BriefcaseBusiness, ContactRound, GraduationCap, LogOut, Menu, Settings, UserRound, UsersRound, X } from 'lucide-react'
+import { BookOpen, BriefcaseBusiness, ContactRound, GraduationCap, LayoutDashboard, LogOut, Menu, Settings, UserRound, UsersRound, X } from 'lucide-react'
 import { BackendNotice, Brand } from '../components/Common'
 import { useAuth } from '../lib/authContext'
 
 const mainLinks = [
+  { to: '/app/my-learning', label: 'My Learning', icon: LayoutDashboard },
   { to: '/app/roadmaps', label: 'Roadmaps', icon: BookOpen },
   { to: '/app/careers', label: 'Careers', icon: BriefcaseBusiness },
   { to: '/app/hr-contacts', label: 'HR Contact List', icon: ContactRound },
@@ -25,6 +26,7 @@ export default function StudentLayout() {
     catch (error) { setLogoutMessage(error instanceof Error ? error.message : 'Sign out failed. Please try again.') }
     finally { setLoggingOut(false) }
   }
+  useEffect(()=>{window.scrollTo({top:0,behavior:'smooth'})},[location.pathname])
   if (loading) return <div className="loading-page" role="status">Restoring your session…</div>
   if (authError) return <main className="not-found inside-workspace"><h1>We couldn’t restore your session.</h1><BackendNotice>{authError}</BackendNotice><button className="button button-primary" onClick={() => void reload()}>Try again</button></main>
   if (!user) return <Navigate to="/signin" replace state={{ from: location.pathname }} />
@@ -47,6 +49,12 @@ export default function StudentLayout() {
         {logoutMessage&&<BackendNotice>{logoutMessage}</BackendNotice>}
       </div>
     </aside>
+    <nav className="mobile-quick-nav" aria-label="Quick student navigation">
+      <NavLink to="/app/my-learning" className={({isActive})=>`mobile-quick-link ${isActive?'active':''}`}><LayoutDashboard size={18}/><span>My Learning</span></NavLink>
+      <NavLink to="/app/roadmaps" className={({isActive})=>`mobile-quick-link ${isActive?'active':''}`}><BookOpen size={18}/><span>Roadmaps</span></NavLink>
+      <NavLink to="/app/careers" className={({isActive})=>`mobile-quick-link ${isActive?'active':''}`}><BriefcaseBusiness size={18}/><span>Careers</span></NavLink>
+      <button type="button" className={`mobile-quick-link ${open?'active':''}`} onClick={()=>setOpen((value)=>!value)}><Menu size={18}/><span>More</span></button>
+    </nav>
     <div className="workspace-main"><header className="workspace-topbar"><div><span className="topbar-mobile-brand">KALIKE</span><span className="preview-label">Your learning workspace</span></div><Link to="/" className="topbar-link">Public site</Link></header><main className="workspace-content" key={location.pathname}><Outlet /></main></div>
   </div>
 }

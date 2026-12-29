@@ -12,14 +12,15 @@ export const progressOptions: { value: ProgressStatus; label: string }[] = [
 type ProgressRecord={topicId:string;status:ProgressStatus;updatedAt:string|null}
 type ProgressStore={
   status:Record<string,ProgressStatus>
-  setStatus:(topicId:string,status:ProgressStatus)=>Promise<void>
+  setStatus:(topicId:string,status:ProgressStatus,roadmapSlug?:string)=>Promise<void>
   hydrate:(records:ProgressRecord[])=>void
   clear:()=>void
 }
 export const useProgressStore=create<ProgressStore>((set)=>({
   status:{},
-  setStatus:async(topicId,status)=>{
-    await api(`/progress/topics/${encodeURIComponent(topicId)}`,{method:'PUT',body:{status}})
+  setStatus:async(topicId,status,roadmapSlug)=>{
+    const query=roadmapSlug?'?roadmap='+encodeURIComponent(roadmapSlug):''
+    await api('/progress/topics/'+encodeURIComponent(topicId)+query,{method:'PUT',body:{status}})
     set((state)=>({status:{...state.status,[topicId]:status}}))
   },
   hydrate:(records)=>set({status:Object.fromEntries(records.map((record)=>[record.topicId,record.status]))}),

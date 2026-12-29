@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Background, BackgroundVariant, Controls, Handle, MarkerType, MiniMap, Position, ReactFlow, useEdgesState, useNodesState } from '@xyflow/react'
 import type { Edge, Node, NodeProps, NodeTypes } from '@xyflow/react'
-import { ArrowLeft, ArrowUpRight, BookOpen, ChevronDown, ChevronRight, PanelRightClose, Search, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, BookOpen, Bookmark, BookmarkCheck, ChevronDown, ChevronRight, PanelRightClose, Search, X } from 'lucide-react'
 import { BackendNotice, ProgressBadge } from '../components/Common'
 import { api } from '../lib/api'
 import { progressOptions, useProgressStore } from '../lib/progress'
@@ -16,7 +16,7 @@ type ApiResource={kind:'documentation'|'youtube'|'tutorial';label:string;url:str
 type ApiTopic={canonicalId:string;title:string;description:string;learningObjectives:string;whyItMatters:string;prerequisites:string[];prerequisiteIds:string[];exercise:string;project:string;resources:ApiResource[]}
 type ApiEntry={kind:'topic';canonicalId:string;order:number;topic:ApiTopic|null}|{kind:'roadmap';slug:string;order:number;title:string;description:string;category:string;roadmapKind:RoadmapKind}
 type RoadmapData={slug:string;title:string;description:string;category:string;kind:RoadmapKind;topicCount:number;entries:ApiEntry[];connections:{sourceRef:string;targetRef:string;relation:string;order:number}[]}
-type ProgressData={roadmapSlug:string;entries:{topicId:string;status:ProgressStatus;updatedAt:string|null}[];completed:number;total:number;percentage:number}
+type ProgressData={roadmapSlug:string;entries:{topicId:string;status:ProgressStatus;updatedAt:string|null}[];completed:number;total:number;percentage:number;isSaved?:boolean}
 
 function RoadmapNode({data}:NodeProps<FlowNode>){
   return <div role="button" tabIndex={0} aria-label={`Open ${data.title}`} onClick={data.onOpen} onKeyDown={(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();data.onOpen()}}} className={`flow-node ${data.special?'flow-branch':''} ${data.selected?'flow-selected':''} ${data.status?`flow-status-${data.status}`:''}`}>
@@ -115,6 +115,8 @@ function TopicPanel({topic,close,status,onStatus,saving,error}:{topic:Topic;clos
 
 export default function RoadmapDetailPage(){
   const {roadmapId=''}=useParams()
+  const [searchParams]=useSearchParams()
+  const resumeTopic=searchParams.get('topic')
   const navigate=useNavigate()
   const status=useProgressStore((store)=>store.status)
   const setStatus=useProgressStore((store)=>store.setStatus)
@@ -127,6 +129,9 @@ export default function RoadmapDetailPage(){
   const [collapsed,setCollapsed]=useState<number[]>([])
   const [saving,setSaving]=useState(false)
   const [progressError,setProgressError]=useState('')
+  const [isSaved,setIsSaved]=useState(false)
+  const [savingRoadmap,setSavingRoadmap]=useState(false)
+  const [saveError,setSaveError]=useState('')
   const loading=loadedSlug!==roadmapId
   const currentError=loading?'':loadError
   const toggleBranch=useCallback((lane:number)=>setCollapsed((current)=>current.includes(lane)?current.filter((item)=>item!==lane):[...current,lane]),[])
@@ -134,9 +139,9 @@ export default function RoadmapDetailPage(){
 
   useEffect(()=>{
     const controller=new AbortController()
-    void Promise.all([api<RoadmapData>(`/roadmaps/${encodeURIComponent(roadmapId)}`,{signal:controller.signal}),api<ProgressData>(`/progress/roadmaps/${encodeURIComponent(roadmapId)}`,{signal:controller.signal})]).then(([detail,progress])=>{setRoadmap(detail);setLoadError('');setSelected(null);setProgressError('');hydrateProgress(progress.entries)}).catch((error:unknown)=>{if(!controller.signal.aborted){setRoadmap(null);setLoadError(error instanceof Error?error.message:'Roadmap could not be loaded.')}}).finally(()=>{if(!controller.signal.aborted)setLoadedSlug(roadmapId)})
+    void Promise.all([api<RoadmapData>(`/roadmaps/${encodeURIComponent(roadmapId)}`,{signal:controller.signal}),api<ProgressData>(`/progress/roadmaps/${encodeURIComponent(roadmapId)}`,{signal:controller.signal})]).then(([detail,progress])=>{setRoadmap(detail);setLoadError('');setSelected(resumeTopic&&detail.entries.some((entry)=>entry.kind==='topic'&&entry.canonicalId===resumeTopic)?resumeTopic:null);setProgressError('');setIsSaved(Boolean(progress.isSaved));hydrateProgress(progress.entries)}).catch((error:unknown)=>{if(!controller.signal.aborted){setRoadmap(null);setLoadError(error instanceof Error?error.message:'Roadmap could not be loaded.')}}).finally(()=>{if(!controller.signal.aborted)setLoadedSlug(roadmapId)})
     return ()=>controller.abort()
-  },[roadmapId,hydrateProgress])
+  },[roadmapId,hydrateProgress,resumeTopic])
 
   const data=loading?null:roadmap
   const topicMap=useMemo(()=>Object.fromEntries((data?.entries??[]).filter((entry):entry is Extract<ApiEntry,{kind:'topic'}>=>entry.kind==='topic'&&Boolean(entry.topic)).map((entry)=>[entry.canonicalId,toTopic(entry.topic!)])),[data])
@@ -151,11 +156,12 @@ export default function RoadmapDetailPage(){
   const titleForBranch=(slug:string)=>{const branch=data?.entries.find((entry)=>entry.kind==='roadmap'&&entry.slug===slug);return branch?.kind==='roadmap'?branch.title:slug}
   const matching=refs.filter((id)=>id.toLowerCase().includes(search.toLowerCase())||(id.startsWith('path:')?titleForBranch(id.slice(5)).toLowerCase().includes(search.toLowerCase()):(topicMap[id]?.title.toLowerCase().includes(search.toLowerCase())??false)))
   const fitViewOptions={padding:.18,minZoom:.15,maxZoom:1.5}
-  const changeStatus=async(topicId:string,value:ProgressStatus)=>{setSaving(true);setProgressError('');try{await setStatus(topicId,value)}catch(error){setProgressError(error instanceof Error?error.message:'Progress could not be saved.')}finally{setSaving(false)}}
+  const changeStatus=async(topicId:string,value:ProgressStatus)=>{setSaving(true);setProgressError('');try{await setStatus(topicId,value,roadmapId);setIsSaved(true)}catch(error){setProgressError(error instanceof Error?error.message:'Progress could not be saved.')}finally{setSaving(false)}}
+  const toggleSaved=async()=>{setSavingRoadmap(true);setSaveError('');try{await api('/progress/roadmaps/'+encodeURIComponent(roadmapId),{method:isSaved?'DELETE':'POST'});setIsSaved(!isSaved)}catch(error){setSaveError(error instanceof Error?error.message:'Roadmap could not be updated.')}finally{setSavingRoadmap(false)}}
 
   if(loading)return <div className="loading-page" role="status">Loading roadmap…</div>
   if(!data)return <div className="not-found inside-workspace"><span className="eyebrow">Roadmap unavailable</span><h1>{currentError?'This learning path could not be loaded.':'That learning path isn’t available.'}</h1>{currentError&&<BackendNotice>{currentError}</BackendNotice>}<Link to="/app/roadmaps" className="button button-primary">Back to roadmaps</Link></div>
-  return <div className="roadmap-detail-page"><div className="roadmap-detail-header"><div className="roadmap-breadcrumb"><Link to="/app/roadmaps"><ArrowLeft size={16}/> Roadmaps</Link><span>/</span><span>{data.title}</span></div><div className="roadmap-title-row"><div><span className="eyebrow">{data.kind==='career'?'CAREER ROADMAP':'SKILL ROADMAP'} · {topicRefs.length} TOPICS</span><h1>{data.title}</h1><p>{data.description}</p></div><div className="roadmap-progress-summary"><span>Progress in this roadmap</span><b>{completed} of {topicRefs.length} completed</b></div></div><div className="roadmap-tools"><label className="search-field"><Search size={17}/><input aria-label="Search topics in roadmap" value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="Find a topic in this roadmap…"/>{search&&<button aria-label="Clear topic search" onClick={()=>setSearch('')}><X size={16}/></button>}</label><span className="canvas-hint"><BookOpen size={15}/> Fixed roadmap layout · select a topic to open its learning guide</span></div>{search&&<div className="search-results"><span>{matching.length} matching topics:</span>{matching.slice(0,8).map((id)=><button key={id} onClick={()=>id.startsWith('path:')?navigate(`/app/roadmaps/${id.slice(5)}`):setSelected(id)}>{id.startsWith('path:')?titleForBranch(id.slice(5)):topicMap[id]?.title??id}</button>)}</div>}</div>
+  return <div className="roadmap-detail-page"><div className="roadmap-detail-header"><div className="roadmap-breadcrumb"><Link to="/app/roadmaps"><ArrowLeft size={16}/> Roadmaps</Link><span>/</span><span>{data.title}</span></div><div className="roadmap-title-row"><div><span className="eyebrow">{data.kind==='career'?'CAREER ROADMAP':'SKILL ROADMAP'} · {topicRefs.length} TOPICS</span><h1>{data.title}</h1><p>{data.description}</p></div><div className="roadmap-progress-summary"><span>Progress in this roadmap</span><b>{completed} of {topicRefs.length} completed</b><button type="button" className={`button button-outline button-small roadmap-save-button ${isSaved?'saved':''}`} disabled={savingRoadmap} onClick={()=>void toggleSaved()}>{isSaved?<BookmarkCheck size={14}/>:<Bookmark size={14}/>} {savingRoadmap?'Saving…':isSaved?'In My Learning':'Add to My Learning'}</button>{saveError&&<small className="roadmap-save-error">{saveError}</small>}</div></div><div className="roadmap-tools"><label className="search-field"><Search size={17}/><input aria-label="Search topics in roadmap" value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="Find a topic in this roadmap…"/>{search&&<button aria-label="Clear topic search" onClick={()=>setSearch('')}><X size={16}/></button>}</label><span className="canvas-hint"><BookOpen size={15}/> Fixed roadmap layout · select a topic to open its learning guide</span></div>{search&&<div className="search-results"><span>{matching.length} matching topics:</span>{matching.slice(0,8).map((id)=><button key={id} onClick={()=>id.startsWith('path:')?navigate(`/app/roadmaps/${id.slice(5)}`):setSelected(id)}>{id.startsWith('path:')?titleForBranch(id.slice(5)):topicMap[id]?.title??id}</button>)}</div>}</div>
     <div className={`roadmap-workbench ${selectedTopic?'with-topic-panel':''}`}><div className="roadmap-canvas" aria-label={`${data.title} interactive roadmap`}><ReactFlow key={selectedTopic?'canvas-with-panel':'canvas-full-width'} nodes={nodes} edges={edges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} nodeTypes={nodeTypes} fitView fitViewOptions={fitViewOptions} minZoom={.12} maxZoom={1.8} nodesDraggable={false} nodesConnectable={false} panOnDrag={false} panOnScroll={false} zoomOnScroll={false} zoomOnPinch={false} zoomOnDoubleClick={false} elementsSelectable proOptions={{hideAttribution:true}} defaultEdgeOptions={{type:'smoothstep'}}><Background variant={BackgroundVariant.Dots} color="#eadfce" gap={22} size={1.2}/><Controls showInteractive={false} showFitView={false} position="bottom-left"/><MiniMap pannable={false} zoomable={false} nodeColor={(node)=>{const data=node.data as FlowData;return data.special?'#e5a522':data.status==='completed'?'#57987d':data.status==='in-progress'?'#d0882f':data.status==='available'?'#b64032':'#ded6ca'}} maskColor="rgba(246,243,237,.7)" position="bottom-right"/></ReactFlow><div className="canvas-legend"><span><i className="legend-locked"/>Locked</span><span><i className="legend-available"/>Available</span><span><i className="legend-progress"/>In Progress</span><span><i className="legend-done"/>Completed</span></div></div>{selectedTopic&&<TopicPanel topic={selectedTopic} close={()=>setSelected(null)} status={status[selectedTopic.id]??'locked'} saving={saving} error={progressError} onStatus={(value)=>void changeStatus(selectedTopic.id,value)}/>}</div>
     <div className="roadmap-mobile-note">Select a topic card to view details. Use the map controls to zoom and pan.</div>
   </div>

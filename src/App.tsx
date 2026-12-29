@@ -14,6 +14,7 @@ const SignInPage = lazy(() => import('./pages/AuthPages').then((module) => ({ de
 const AdminSignInPage = lazy(() => import('./pages/AuthPages').then((module) => ({ default: module.AdminSignInPage })))
 const ForgotPasswordPage = lazy(() => import('./pages/AuthPages').then((module) => ({ default: module.ForgotPasswordPage })))
 const ResetPasswordPage = lazy(() => import('./pages/AuthPages').then((module) => ({ default: module.ResetPasswordPage })))
+const StudentLearningPage = lazy(() => import('./pages/StudentLearningPage'))
 const RoadmapsPage = lazy(() => import('./pages/RoadmapsPage'))
 const RoadmapDetailPage = lazy(() => import('./pages/RoadmapDetailPage'))
 const CareersPage = lazy(() => import('./pages/CareersPage'))
@@ -69,7 +70,8 @@ export default function App() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
     </Route>
     <Route path="/app" element={<StudentLayout />}>
-      <Route index element={<Navigate to="roadmaps" replace />} />
+      <Route index element={<Navigate to="my-learning" replace />} />
+      <Route path="my-learning" element={<StudentLearningPage />} />
       <Route path="roadmaps" element={<RoadmapsPage />} />
       <Route path="roadmaps/:roadmapId" element={<RoadmapDetailPage />} />
       <Route path="careers" element={<CareersPage />} />
