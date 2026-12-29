@@ -101,6 +101,7 @@ test('profile updates and private PDF upload, download and delete reach the API'
   await signUp(page)
   await page.goto('/app/account')
   await expect(page.getByRole('heading',{name:'My profile'})).toBeVisible()
+  await page.getByRole('button',{name:'Edit Profile'}).click()
   await page.locator('input[name="headline"]').fill('Computer science student')
   await page.locator('textarea[name="about"]').fill('I am interested in building accessible web applications.')
   await page.getByRole('button',{name:'Save section'}).click()
