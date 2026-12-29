@@ -85,7 +85,7 @@ const referralSchema=z.object({
  totalExperience:z.number().min(0).max(80),companyExperience:z.number().min(0).max(80),location:z.string().trim().min(2).max(200),
  email:z.email().transform(value=>value.toLowerCase().trim()),linkedinUrl:z.union([z.literal(''),z.url().refine(value=>value.startsWith('https://'))]).nullable(),
  skills:z.array(z.string().trim().min(1).max(80)).max(60),
-})
+}).refine(value=>value.companyExperience<=value.totalExperience,'Experience at the current company cannot exceed total experience.')
 
 function normalizeHeader(value:string):string{return value.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')}
 function normalizeText(value:string):string{return value.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ')}

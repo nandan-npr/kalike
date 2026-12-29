@@ -33,7 +33,7 @@ router.post('/:entity/preview',upload.single('file'),asyncRoute(async(req,res)=>
  res.json({data:toImportPreview(prepared)})
 }))
 router.post('/:entity/commit',upload.single('file'),asyncRoute(async(req,res)=>{
- const entity=importEntity(req.params.entity)
+ const entity=importEntity(routeParam(req.params.entity,'Import entity'))
  const file=getFile(req)
  const prepared=await prepareAdminSpreadsheet(file.buffer,file.originalname,entity)
  const inserted:number[]=[]
