@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { BackendNotice, EmptyState, PageTitle, RoadmapCard } from '../components/Common'
 import { apiRequest } from '../lib/api'
+import { useApiQuery } from '../lib/useApiQuery'
 import type { RoadmapKind } from '../data/catalog'
 
 type RoadmapSummary={slug:string;title:string;description:string;category:string;kind:RoadmapKind;topicCount:number}
@@ -9,14 +10,14 @@ export default function RoadmapsPage() {
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState<'all'|'career'|'skill'>('all')
   const [category, setCategory] = useState('all')
-  const [roadmaps,setRoadmaps]=useState<RoadmapSummary[]>([])
-  const [loading,setLoading]=useState(true)
-  const [error,setError]=useState('')
-  useEffect(()=>{
-    const controller=new AbortController()
-    void apiRequest<RoadmapSummary[]>('/roadmaps?limit=100',{signal:controller.signal}).then(({data})=>setRoadmaps(data)).catch((failure:unknown)=>{if(!controller.signal.aborted){setError(failure instanceof Error?failure.message:'Roadmaps could not be loaded.');setRoadmaps([])}}).finally(()=>{if(!controller.signal.aborted)setLoading(false)})
-    return ()=>controller.abort()
-  },[])
+  const roadmapQuery=useApiQuery<RoadmapSummary[]>(
+    'catalog:roadmaps',
+    async()=> (await apiRequest<RoadmapSummary[]>('/roadmaps?limit=100')).data,
+    {staleTimeMs:5*60_000},
+  )
+  const roadmaps=roadmapQuery.data??[]
+  const loading=roadmapQuery.isLoading
+  const error=roadmapQuery.error?.message??''
   const categories = useMemo(() => Array.from(new Set(roadmaps.map((item) => item.category))).sort(), [roadmaps])
   const filtered = useMemo(() => roadmaps.filter((item) => {
     const matchesQuery = `${item.title} ${item.description} ${item.category}`.toLowerCase().includes(query.toLowerCase().trim())
