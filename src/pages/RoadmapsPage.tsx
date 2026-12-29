@@ -4,9 +4,13 @@ import { BackendNotice, EmptyState, PageTitle, RoadmapCard } from '../components
 import { apiRequest } from '../lib/api'
 import { useApiQuery } from '../lib/useApiQuery'
 import type { RoadmapKind } from '../data/catalog'
+import { useAuth } from '../lib/authContext'
+import { preloadStudentRoute, preloadStudentRouteData } from '../lib/studentRoutePrefetch'
 
 type RoadmapSummary={slug:string;title:string;description:string;category:string;kind:RoadmapKind;topicCount:number}
 export default function RoadmapsPage() {
+  const {user}=useAuth()
+  const warmRoadmap=(slug:string)=>()=>{const path='/app/roadmaps/'+slug;preloadStudentRoute(path);if(user?.id)preloadStudentRouteData(path,user.id)}
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState<'all'|'career'|'skill'>('all')
   const [category, setCategory] = useState('all')
@@ -32,7 +36,7 @@ export default function RoadmapsPage() {
     <p className="result-count">{loading?'Loading roadmaps…':`Showing ${filtered.length} of ${roadmaps.length} roadmaps`}</p>
     {error&&<BackendNotice>{error}</BackendNotice>}
     {!loading&&filtered.length===0 ? <EmptyState title={error?'Roadmaps are unavailable':query||category!=='all'?'No matching learning paths':'No learning paths available right now'} description={error?'The server did not return the roadmap catalog. Try again when the service is available.':query||category!=='all'?'Try adjusting your search or subject filter.':'Please check back soon for available learning paths.'} /> : <>
-      {kind !== 'skill' && <section className="catalog-section"><div className="catalog-heading"><h2>Career Roadmaps</h2><span>{careers.length} paths</span></div>{careers.length ? <div className="roadmap-grid">{careers.map((item) => <RoadmapCard key={item.slug} title={item.title} description={item.description} category={item.category} to={`/app/roadmaps/${item.slug}`} />)}</div> : <p className="inline-empty">No career roadmaps match this search.</p>}</section>}
+      {kind !== 'skill' && <section className="catalog-section"><div className="catalog-heading"><h2>Career Roadmaps</h2><span>{careers.length} paths</span></div>{careers.length ? <div className="roadmap-grid">{careers.map((item) => <RoadmapCard key={item.slug} title={item.title} description={item.description} category={item.category} to={`/app/roadmaps/${item.slug}`} onIntent={warmRoadmap(item.slug)} />)}</div> : <p className="inline-empty">No career roadmaps match this search.</p>}</section>}
       {kind !== 'career' && <section className="catalog-section"><div className="catalog-heading"><h2>Individual Skill Roadmaps</h2><span>{skills.length} paths</span></div>{skills.length ? <div className="roadmap-grid">{skills.map((item) => <RoadmapCard key={item.slug} title={item.title} description={item.description} category={item.category} to={`/app/roadmaps/${item.slug}`} />)}</div> : <p className="inline-empty">No skill roadmaps match this search.</p>}</section>}
     </>}
   </div>
