@@ -67,6 +67,12 @@ function runQuery<T>(entry: QueryEntry, fetcher: () => Promise<T>): Promise<T> {
   return request
 }
 
+export function prefetchApiQuery<T>(key: string, fetcher: () => Promise<T>, staleTimeMs = 45_000) {
+  const entry = entryFor(key)
+  if (entry.snapshot.data !== undefined && Date.now() - entry.snapshot.updatedAt < staleTimeMs) return
+  void runQuery(entry, fetcher).catch(() => undefined)
+}
+
 export function invalidateApiQueryCache(scope: string) {
   for (const [key, entry] of entries) {
     if (!key.startsWith(scope)) continue
