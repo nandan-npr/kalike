@@ -76,13 +76,13 @@ function TopicPanel({topic,close,status,onStatus,saving,error}:{topic:Topic;clos
   const embedUrl=recommendedVideo?getYouTubeEmbedUrl(recommendedVideo.url):null
   const docs=topic.docs.slice(0,2)
   const practice=topic.tutorials.slice(0,2)
-  return <aside className="topic-panel" aria-label={\`\${topic.title} learning guide\`}>
+  return <aside className="topic-panel" aria-label={topic.title + ' learning guide'}>
     <div className="topic-panel-head">
       <div><span className="eyebrow">YOUR LEARNING GUIDE</span><h2>{topic.title}</h2></div>
       <button className="icon-button" onClick={close} aria-label="Close topic details"><PanelRightClose size={19}/></button>
     </div>
     <p className="topic-intro">{topic.description}</p>
-    <label className="field status-select"><span>Your progress</span><select disabled={saving} value={status} onChange={(event)=>onStatus(event.target.value as ProgressStatus)} aria-label={\`\${topic.title} progress status\`}>{progressOptions.map((option)=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+    <label className="field status-select"><span>Your progress</span><select disabled={saving} value={status} onChange={(event)=>onStatus(event.target.value as ProgressStatus)} aria-label={topic.title + ' progress status'}>{progressOptions.map((option)=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
     {saving&&<p className="field-hint">Saving your status…</p>}{error&&<BackendNotice>{error}</BackendNotice>}
     <div className="learning-guide-heading"><div><span className="eyebrow">FOLLOW THESE STEPS IN ORDER</span><h3>Learn this topic</h3></div><span className="learning-guide-time">Watch · Read · Practice · Build</span></div>
     <div className="learning-step">
