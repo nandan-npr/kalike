@@ -99,3 +99,17 @@ HR create/update fields: `name`, `company`, `phone` (optional), `email`, `distri
 | GET | `/admin/dashboard` | Admin | Return record counts and the latest audit actions. |
 
 There is no public admin creation endpoint. Use `npm run create:admin` from the project root with `KALIKE_ADMIN_EMAIL`, `KALIKE_ADMIN_NAME`, and `KALIKE_ADMIN_PASSWORD` set in the local environment.
+
+
+## Admin Excel imports
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| POST | `/imports/jobs/preview` | Admin, multipart `file` | Preview an `.xlsx` workbook with flexible job-column headings, validation and duplicate checks. |
+| POST | `/imports/jobs/commit` | Admin, multipart `file` | Import valid jobs as active but unverified and unpublished. |
+| POST | `/imports/hr/preview` | Admin, multipart `file` | Preview HR contacts; requires name, company, email and HTTPS verification source. |
+| POST | `/imports/hr/commit` | Admin, multipart `file` | Import valid contacts as unverified. |
+| POST | `/imports/referrals/preview` | Admin, multipart `file` | Preview employee referral rows and validate required identity, company, designation, experience, location and email fields. |
+| POST | `/imports/referrals/commit` | Admin, multipart `file` | Import referrals as unverified, unavailable and without consent confirmation. |
+
+Imports scan visible worksheets regardless of worksheet name, accept different column orders and match common heading aliases. Each workbook is limited to 5 MB, 20 worksheets and 500 rows per matching sheet. Duplicate rows are skipped. Only modern `.xlsx` files are supported; legacy `.xls` files must be re-saved as `.xlsx`. Imports never verify or publish jobs, verify HR contacts, or assume employee consent or referral availability.

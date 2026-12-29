@@ -16,6 +16,7 @@ import profileRoutes from './routes/profile.routes.js'
 import progressRoutes from './routes/progress.routes.js'
 import referralRoutes from './routes/referrals.routes.js'
 import employeeLeadRoutes from './routes/employeeLeads.routes.js'
+import adminImportRoutes from './routes/adminImport.routes.js'
 import resumeRoutes from './routes/resume.routes.js'
 import roadmapRoutes from './routes/roadmaps.routes.js'
 import { CareerRoadmap, SkillRoadmap } from './models/Roadmap.js'
@@ -59,6 +60,7 @@ app.use('/api/v1/jobs',jobRoutes)
 app.use('/api/v1/hr',hrRoutes)
 app.use('/api/v1/referrals',referralRoutes)
 app.use('/api/v1/employee-leads',employeeLeadRoutes)
+app.use('/api/v1/imports',adminImportRoutes)
 app.use('/api/v1/admin',adminRoutes)
 app.use('/api/v1',notFoundHandler)
 app.use((error:unknown,req:express.Request,res:express.Response,next:express.NextFunction)=>{

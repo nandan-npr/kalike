@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { CheckCircle2, Eye, Pencil, Plus, Search, Trash2, UsersRound, X } from 'lucide-react'
 import { BackendNotice, EmptyState, PageTitle } from '../components/Common'
+import AdminExcelImport from '../components/AdminExcelImport'
 import { api, apiRequest } from '../lib/api'
 
 type ReferralRecord={
@@ -196,7 +197,7 @@ export default function AdminEmployeeReferralsPage(){
       <select aria-label="Filter referral availability" value={availability} onChange={(event)=>clearErrorAndPage(setAvailability)(event.target.value)}><option value="">All availability</option><option value="open">Open</option><option value="unavailable">Unavailable</option></select>
       <select aria-label="Filter verification" value={verified} onChange={(event)=>clearErrorAndPage(setVerified)(event.target.value)}><option value="">All verification</option><option value="true">Verified</option><option value="false">Needs verification</option></select>
       <select aria-label="Filter consent" value={consent} onChange={(event)=>clearErrorAndPage(setConsent)(event.target.value)}><option value="">All consent statuses</option><option value="true">Consent confirmed</option><option value="false">Consent not confirmed</option></select>
-      <button disabled={busy} className="button button-primary" onClick={()=>{setSelected(null);setModal('add')}}><Plus size={17}/> Add employee</button>
+      <AdminExcelImport entity="referrals" onImported={()=>setRefresh(value=>value+1)}/><button disabled={busy} className="button button-primary" onClick={()=>{setSelected(null);setModal('add')}}><Plus size={17}/> Add employee</button>
     </div>
     <div className="admin-listing-heading"><span>{loading?'Loading records…':`${records.length} shown · ${total} total`}</span><span>Visible to students: consented + verified + open</span></div>
     {records.length?<div className="admin-record-list">{records.map((record)=><article className="admin-record referral-admin-record" key={record.id}>

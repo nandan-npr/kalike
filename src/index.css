@@ -581,3 +581,35 @@ html[data-theme='dark'] .roadmap-breadcrumb,html[data-theme='dark'] .canvas-hint
   }
 }
 
+
+
+/* Admin Excel import */
+.admin-excel-import { display:grid; gap:15px; }
+.admin-excel-required { padding:12px 14px; border:1px solid #eadcc6; border-radius:10px; background:#fffaf0; }
+.admin-excel-required b { display:block; color:#8e1712; font-size:13px; }
+.admin-excel-required p { margin:5px 0 0; color:#5e5d58; font-size:12px; line-height:1.5; }
+.admin-excel-file { display:flex; align-items:center; gap:7px; margin:-7px 0 0; color:#64615b; font-size:12px; overflow-wrap:anywhere; }
+.admin-excel-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.admin-excel-summary > div { padding:11px 8px; border:1px solid #eee7dd; border-radius:10px; background:#fff; text-align:center; }
+.admin-excel-summary b { display:block; color:#ad1d17; font:800 20px Manrope,sans-serif; }
+.admin-excel-summary span { display:block; margin-top:3px; color:#69645d; font-size:10px; }
+.admin-excel-sheets,.admin-excel-preview { display:grid; gap:8px; }
+.admin-excel-sheets > b,.admin-excel-preview > b { font-size:13px; color:#29251f; }
+.admin-excel-sheets > div { display:grid; gap:3px; padding:9px 11px; border:1px solid #eee7dd; border-radius:8px; }
+.admin-excel-sheets span { font-size:12px; font-weight:700; }
+.admin-excel-sheets small,.admin-excel-preview small { color:#6b665f; font-size:11px; overflow-wrap:anywhere; }
+.admin-excel-preview-row { padding:9px 11px; border:1px solid #eee7dd; border-radius:8px; }
+.admin-excel-preview-row > div { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.admin-excel-preview-row > div > b { font-size:11px; }
+.admin-excel-preview-row p { margin:5px 0 0; color:#5e5d58; font-size:11px; line-height:1.4; overflow-wrap:anywhere; }
+.admin-excel-preview-row > small { display:block; margin-top:4px; color:#9a3d27; }
+.admin-excel-status { display:inline-flex; border-radius:999px; padding:3px 8px; font-size:10px; font-weight:800; text-transform:capitalize; }
+.admin-excel-status.ready { color:#27633b; background:#e8f5e9; }
+.admin-excel-status.duplicate { color:#805b10; background:#fff4d7; }
+.admin-excel-status.invalid { color:#963728; background:#fff0ed; }
+.admin-excel-safety { margin:0; padding:11px 13px; border-left:3px solid #e7a400; background:#fffaf0; color:#5c5140; font-size:12px; line-height:1.5; }
+.admin-excel-complete { padding:12px 14px; border:1px solid #cfe5d2; border-radius:10px; background:#f1faf2; }
+.admin-excel-complete b { color:#27633b; font-size:14px; }
+.admin-excel-complete p { margin:4px 0 0; color:#4d6250; font-size:12px; }
+@media(max-width:520px) { .admin-excel-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .admin-excel-preview-row > div { align-items:flex-start; } }
+
