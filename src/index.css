@@ -1166,3 +1166,5 @@ html[data-theme='dark'] .settings-session-device{background:#373126;color:#e1c37
 html[data-theme='dark'] .settings-current-pill{background:#203a2b;color:#9bd4ad}
 html[data-theme='dark'] .settings-sessions-loading,html[data-theme='dark'] .settings-sessions-empty{border-color:#494640;color:#aaa79f}
 html[data-theme='dark'] .settings-session-footnote,html[data-theme='dark'] .settings-password-hint{color:#b8aa8d}
+
+.workspace-route-loading{min-height:260px;display:grid;place-items:center;padding:28px;color:#81796e;font-size:13px;font-weight:600}
