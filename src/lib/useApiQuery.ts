@@ -67,6 +67,13 @@ function runQuery<T>(entry: QueryEntry, fetcher: () => Promise<T>): Promise<T> {
   return request
 }
 
+export function invalidateApiQueryCache(scope: string) {
+  for (const [key, entry] of entries) {
+    if (!key.startsWith(scope)) continue
+    publish(entry, { ...entry.snapshot, updatedAt: 0 })
+  }
+}
+
 export function clearApiQueryCache(scope?: string) {
   for (const [key, entry] of entries) {
     if (scope && !key.startsWith(scope)) continue
