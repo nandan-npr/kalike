@@ -1,0 +1,241 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowLeft, CheckCircle2, Clock3, Pause, Play, RotateCcw, Target, Timer } from 'lucide-react'
+import { BackendNotice, PageTitle } from '../components/Common'
+import { apiRequest } from '../lib/api'
+
+type StudyOverview = {
+  dailyTargetMinutes: number
+  todaySeconds: number
+  todayMinutes: number
+  todaySessions: { durationSeconds: number; completedAt: string }[]
+}
+
+type SavedTimer = {
+  durationSeconds: number
+  elapsedSeconds: number
+  runningSince: number | null
+}
+
+const timerStorageKey = 'kalike.study-planner.active-session'
+const sessionChoices = [15, 25, 45]
+const goalChoices = [15, 30, 45, 60, 90, 120]
+
+function restoreTimer() {
+  try {
+    const raw = window.sessionStorage.getItem(timerStorageKey)
+    if (!raw) return null
+    const saved = JSON.parse(raw) as SavedTimer
+    if (!Number.isInteger(saved.durationSeconds) || saved.durationSeconds < 60 ||
+      !Number.isFinite(saved.elapsedSeconds) || saved.elapsedSeconds < 0) return null
+    const elapsedSeconds = saved.elapsedSeconds + (saved.runningSince ? Math.floor((Date.now() - saved.runningSince) / 1000) : 0)
+    const remainingSeconds = Math.max(0, saved.durationSeconds - elapsedSeconds)
+    return {
+      selectedMinutes: Math.max(1, Math.round(saved.durationSeconds / 60)),
+      elapsedSeconds: Math.min(saved.durationSeconds, elapsedSeconds),
+      remainingSeconds,
+      runningSince: remainingSeconds > 0 ? saved.runningSince : null,
+      isRunning: Boolean(saved.runningSince && remainingSeconds > 0),
+    }
+  } catch {
+    return null
+  }
+}
+
+function writeTimerSnapshot(durationSeconds: number, elapsedSeconds: number, runningSince: number | null) {
+  try {
+    window.sessionStorage.setItem(timerStorageKey, JSON.stringify({ durationSeconds, elapsedSeconds, runningSince } satisfies SavedTimer))
+  } catch {
+    // The timer still works when browser storage is unavailable.
+  }
+}
+
+function formatClock(seconds: number) {
+  const minutes = Math.floor(seconds / 60).toString().padStart(2, '0')
+  const remainder = (seconds % 60).toString().padStart(2, '0')
+  return minutes + ':' + remainder
+}
+
+function formatMinutes(seconds: number) {
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return minutes + ' min'
+  const hours = Math.floor(minutes / 60)
+  const remaining = minutes % 60
+  return remaining ? hours + ' hr ' + remaining + ' min' : hours + ' hr'
+}
+
+function formatSessionTime(value: string) {
+  return new Date(value).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
+}
+
+export default function StudyPlannerPage() {
+  const [initialTimer] = useState(() => restoreTimer())
+  const [overview, setOverview] = useState<StudyOverview | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [targetSaving, setTargetSaving] = useState(false)
+  const [selectedMinutes, setSelectedMinutes] = useState(initialTimer?.selectedMinutes ?? 25)
+  const [remainingSeconds, setRemainingSeconds] = useState(initialTimer?.remainingSeconds ?? 25 * 60)
+  const [isActive, setIsActive] = useState(Boolean(initialTimer))
+  const [isRunning, setIsRunning] = useState(Boolean(initialTimer?.isRunning))
+  const startedAtRef = useRef(initialTimer?.runningSince ?? 0)
+  const elapsedBeforeRef = useRef(initialTimer?.elapsedSeconds ?? 0)
+  const savedSessionRef = useRef(false)
+  const [refresh, setRefresh] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true)
+    setError('')
+    void apiRequest<StudyOverview>('/study/overview', { signal: controller.signal })
+      .then(({ data }) => setOverview(data))
+      .catch((failure: unknown) => {
+        if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Your study summary could not be loaded.')
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [refresh])
+
+  useEffect(() => {
+    if (!isRunning) return
+    const tick = () => {
+      const elapsed = elapsedBeforeRef.current + Math.floor((Date.now() - startedAtRef.current) / 1000)
+      const remaining = Math.max(0, selectedMinutes * 60 - elapsed)
+      setRemainingSeconds(remaining)
+      if (remaining === 0) setIsRunning(false)
+    }
+    tick()
+    const interval = window.setInterval(tick, 1000)
+    return () => window.clearInterval(interval)
+  }, [isRunning, selectedMinutes])
+
+  const recordSession = async (durationSeconds: number) => {
+    try {
+      await apiRequest('/study/sessions', { method: 'POST', body: { durationSeconds } })
+      setNotice('Well done. Your focus time has been added to today.')
+      setRefresh((value) => value + 1)
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Your session could not be saved.')
+    }
+  }
+
+  useEffect(() => {
+    if (!isActive || isRunning || remainingSeconds > 0 || savedSessionRef.current) return
+    savedSessionRef.current = true
+    window.sessionStorage.removeItem(timerStorageKey)
+    setIsActive(false)
+    void recordSession(selectedMinutes * 60)
+  }, [isActive, isRunning, remainingSeconds, selectedMinutes])
+
+  const startOrResume = () => {
+    if (!isActive) {
+      elapsedBeforeRef.current = 0
+      savedSessionRef.current = false
+      setRemainingSeconds(selectedMinutes * 60)
+      setIsActive(true)
+    }
+    startedAtRef.current = Date.now()
+    setIsRunning(true)
+    setNotice('')
+    setError('')
+    writeTimerSnapshot(selectedMinutes * 60, elapsedBeforeRef.current, startedAtRef.current)
+  }
+
+  const pause = () => {
+    const elapsed = elapsedBeforeRef.current + Math.floor((Date.now() - startedAtRef.current) / 1000)
+    elapsedBeforeRef.current = Math.min(selectedMinutes * 60, elapsed)
+    setRemainingSeconds(Math.max(0, selectedMinutes * 60 - elapsedBeforeRef.current))
+    setIsRunning(false)
+    writeTimerSnapshot(selectedMinutes * 60, elapsedBeforeRef.current, null)
+  }
+
+  const finishEarly = () => {
+    const elapsed = Math.min(selectedMinutes * 60, elapsedBeforeRef.current + (isRunning ? Math.floor((Date.now() - startedAtRef.current) / 1000) : 0))
+    setIsRunning(false)
+    setIsActive(false)
+    window.sessionStorage.removeItem(timerStorageKey)
+    if (elapsed >= 60 && !savedSessionRef.current) {
+      savedSessionRef.current = true
+      void recordSession(elapsed)
+    } else {
+      setNotice('A session is recorded after at least one focused minute.')
+    }
+  }
+
+  const reset = () => {
+    setIsRunning(false)
+    setIsActive(false)
+    elapsedBeforeRef.current = 0
+    savedSessionRef.current = false
+    setRemainingSeconds(selectedMinutes * 60)
+    window.sessionStorage.removeItem(timerStorageKey)
+    setNotice('')
+  }
+
+  const chooseSession = (minutes: number) => {
+    if (isActive) return
+    setSelectedMinutes(minutes)
+    setRemainingSeconds(minutes * 60)
+    setNotice('')
+  }
+
+  const saveTarget = async (minutes: number) => {
+    setTargetSaving(true)
+    setError('')
+    try {
+      await apiRequest('/study/target', { method: 'PUT', body: { dailyTargetMinutes: minutes } })
+      setOverview((current) => current ? { ...current, dailyTargetMinutes: minutes } : current)
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Your daily goal could not be saved.')
+    } finally {
+      setTargetSaving(false)
+    }
+  }
+
+  const todaySeconds = overview?.todaySeconds ?? 0
+  const dailyTarget = overview?.dailyTargetMinutes ?? 60
+  const goalPercent = Math.min(100, Math.round(todaySeconds / (dailyTarget * 60) * 100))
+
+  return <div className="study-planner-page">
+    <div className="study-planner-back"><Link to="/app/my-learning"><ArrowLeft size={15}/> My Learning</Link></div>
+    <PageTitle eyebrow="YOUR DAILY ROUTINE" title="Make a little time for learning." description="Choose a focus block, put distractions aside and build a steady routine — one session at a time." />
+    {error && <BackendNotice>{error}</BackendNotice>}
+    <div className="study-planner-grid">
+      <section className="study-timer-card" aria-label="Focus timer">
+        <div className="study-card-kicker"><Timer size={16}/> FOCUS SESSION</div>
+        <div className="study-timer-face" role="timer" aria-live="off">{formatClock(remainingSeconds)}</div>
+        <p className="study-timer-caption">{isRunning ? 'You are doing great. Stay with this one thing.' : isActive ? 'Paused. Take a breath, then continue.' : remainingSeconds === 0 ? 'Session complete. Nice work!' : 'A quiet block of time, just for you.'}</p>
+        <div className="study-session-presets" aria-label="Choose focus duration">
+          {sessionChoices.map((minutes) => <button type="button" className={selectedMinutes === minutes ? 'selected' : ''} disabled={isActive} key={minutes} onClick={() => chooseSession(minutes)}>{minutes} min</button>)}
+        </div>
+        <div className="study-timer-actions">
+          <button type="button" className="button button-primary study-main-action" onClick={isRunning ? pause : startOrResume} disabled={loading}>
+            {isRunning ? <><Pause size={17}/> Pause</> : <><Play size={17}/> {isActive ? 'Resume focus' : remainingSeconds === 0 ? 'Start again' : 'Start focus'}</>}
+          </button>
+          {isActive ? <button type="button" className="study-secondary-action" onClick={finishEarly}>Finish session</button> : remainingSeconds === 0 ? <button type="button" className="study-secondary-action" onClick={reset}><RotateCcw size={14}/> Reset</button> : null}
+        </div>
+        {notice && <p className="study-feedback study-feedback-success"><CheckCircle2 size={15}/> {notice}</p>}
+        {!notice && <p className="study-timer-footnote">You can pause or finish a session at any time.</p>}
+      </section>
+
+      <aside className="study-goal-card">
+        <div className="study-goal-heading"><span className="study-goal-icon"><Target size={18}/></span><div><span className="study-card-kicker">AIM FOR TODAY</span><h2>Daily study goal</h2></div></div>
+        <label className="study-target-field">Your daily target
+          <select value={dailyTarget} disabled={targetSaving || loading} onChange={(event) => void saveTarget(Number(event.target.value))}>
+            {goalChoices.map((minutes) => <option value={minutes} key={minutes}>{minutes} minutes</option>)}
+          </select>
+        </label>
+        <div className="study-goal-progress-copy"><strong>{formatMinutes(todaySeconds)}</strong><span>of {dailyTarget} min</span></div>
+        <div className="study-goal-track" role="progressbar" aria-label="Today's study goal" aria-valuemin={0} aria-valuemax={dailyTarget} aria-valuenow={Math.min(dailyTarget, Math.floor(todaySeconds / 60))}><span style={{ width: goalPercent + '%' }}/></div>
+        <p className="study-goal-encouragement">{goalPercent >= 100 ? 'You reached your goal. That is something to feel good about.' : todaySeconds > 0 ? 'You are making progress. Keep it comfortable and consistent.' : 'Start with one focus session. You do not have to do everything today.'}</p>
+        <div className="study-today-summary"><div><strong>{overview?.todaySessions.length ?? 0}</strong><span>Sessions today</span></div><div><strong>{Math.round(todaySeconds / 60)}</strong><span>Minutes focused</span></div></div>
+        <div className="study-today-sessions">
+          <div className="study-today-sessions-heading"><b>Today's sessions</b><span>{overview?.todaySessions.length ?? 0}</span></div>
+          {overview?.todaySessions.length ? overview.todaySessions.slice(0, 4).map((session, index) => <div className="study-session-row" key={session.completedAt + '-' + index}><span><CheckCircle2 size={14}/></span><div><b>{formatMinutes(session.durationSeconds)} focused</b><small>{formatSessionTime(session.completedAt)}</small></div></div>) : <p className="study-no-sessions">Your completed focus sessions will appear here.</p>}
+        </div>
+      </aside>
+    </div>
+    <p className="study-planner-note"><Clock3 size={14}/> Only time from a recorded focus session is added to your study total. Roadmap progress stays separate.</p>
+  </div>
+}
