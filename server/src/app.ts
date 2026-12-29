@@ -14,6 +14,7 @@ import hrRoutes from './routes/hr.routes.js'
 import jobRoutes from './routes/jobs.routes.js'
 import profileRoutes from './routes/profile.routes.js'
 import progressRoutes from './routes/progress.routes.js'
+import studyRoutes from './routes/study.routes.js'
 import referralRoutes from './routes/referrals.routes.js'
 import employeeLeadRoutes from './routes/employeeLeads.routes.js'
 import adminImportRoutes from './routes/adminImport.routes.js'
@@ -56,6 +57,7 @@ app.use('/api/v1/profiles',profileRoutes)
 app.use('/api/v1/resumes',resumeRoutes)
 app.use('/api/v1/roadmaps',roadmapRoutes)
 app.use('/api/v1/progress',progressRoutes)
+app.use('/api/v1/study',studyRoutes)
 app.use('/api/v1/jobs',jobRoutes)
 app.use('/api/v1/hr',hrRoutes)
 app.use('/api/v1/referrals',referralRoutes)
