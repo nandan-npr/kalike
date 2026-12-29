@@ -122,6 +122,31 @@ describe('KALIKE API',()=>{
     expect(await AuthSession.countDocuments()).toBe(0)
   })
 
+  it('manages active sessions and signs out on all devices',async()=>{
+    const student=await makeStudent({email:'session-manager@example.test'})
+    const secondLogin=await request(app).post('/api/v1/auth/login').send({email:'session-manager@example.test',password:studentDefaults.password}).expect(200)
+    const secondCookies=secondLogin.headers['set-cookie'] as string[]
+    const secondAccess=secondCookies.find((cookie)=>cookie.startsWith(`${ACCESS_COOKIE}=`))!.split(';')[0]!
+
+    const list=await student.agent.get('/api/v1/auth/sessions').expect(200)
+    expect(list.body.data.sessions).toHaveLength(2)
+    const current=list.body.data.sessions.find((session:{isCurrent:boolean})=>session.isCurrent)
+    const other=list.body.data.sessions.find((session:{isCurrent:boolean})=>!session.isCurrent)
+    expect(current).toBeDefined()
+    expect(other).toBeDefined()
+    expect(list.body.data.sessions.every((session:{createdAt:string;lastUsedAt:string;expiresAt:string})=>session.createdAt&&session.lastUsedAt&&session.expiresAt)).toBe(true)
+
+    await student.agent.delete(`/api/v1/auth/sessions/${other.id}`).expect(200)
+    await request(app).get('/api/v1/auth/me').set('Cookie',secondAccess).expect(401)
+    await student.agent.delete(`/api/v1/auth/sessions/${current.id}`).expect(400)
+    await student.agent.delete('/api/v1/auth/sessions/not-an-id').expect(400)
+
+    const ended=await student.agent.post('/api/v1/auth/logout-all').expect(200)
+    expect(ended.body.data.allSessionsEnded).toBe(true)
+    await student.agent.get('/api/v1/auth/me').expect(401)
+    expect(await AuthSession.countDocuments({userId:student.response.body.data.user.id})).toBe(0)
+  })
+
   it('sends generic reset responses and consumes reset tokens once while ending prior sessions',async()=>{
     const {agent,response}=await makeStudent()
     const cookies=response.headers['set-cookie'] as string[]
