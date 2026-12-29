@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import ExcelJS from 'exceljs'
+import JSZip from 'jszip'
 import request from 'supertest'
 import app from '../src/app.js'
 import { User } from '../src/models/User.js'
@@ -23,6 +24,29 @@ async function workbook(sheetName:string,headers:string[],rows:Array<Array<strin
  return Buffer.from(await file.xlsx.writeBuffer())
 }
 describe('Admin Excel imports',()=>{
+ it('previews OpenPyXL-style workbooks that use absolute table relationship paths',async()=>{
+  const admin=await makeAdmin()
+  const file=new ExcelJS.Workbook()
+  const sheet=file.addWorksheet('Jobs Export')
+  sheet.addTable({
+   name:'JobsTable',
+   ref:'A1',
+   headerRow:true,
+   columns:[{name:'Company'},{name:'Job Title'},{name:'Description'},{name:'Application URL'}],
+   rows:[['OpenPyXL Example Ltd','Junior Developer','Build and maintain web applications for internal users.','https://example.test/careers/junior-developer']],
+  })
+  const generated=Buffer.from(await file.xlsx.writeBuffer())
+  const archive=await JSZip.loadAsync(generated)
+  const relPath='xl/worksheets/_rels/sheet1.xml.rels'
+  const relFile=archive.file(relPath)
+  expect(relFile).not.toBeNull()
+  const relXml=await relFile!.async('string')
+  expect(relXml).toContain('Target="../tables/table1.xml"')
+  archive.file(relPath,relXml.replace('Target="../tables/table1.xml"','Target="/xl/tables/table1.xml"'))
+  const openPyxlStyle=Buffer.from(await archive.generateAsync({type:'nodebuffer'}))
+  const preview=await admin.post('/api/v1/imports/jobs/preview').attach('file',openPyxlStyle,'openpyxl-export.xlsx').expect(200)
+  expect(preview.body.data.summary).toEqual({totalRows:1,ready:1,invalid:0,duplicates:0})
+ })
  it('imports jobs from a differently named worksheet and flexible headings without publishing them',async()=>{
   const admin=await makeAdmin()
   const buffer=await workbook('Vacancy Dump',['Employer Name','Job Role','Summary','City','District','Job Link','Closing Date'],[

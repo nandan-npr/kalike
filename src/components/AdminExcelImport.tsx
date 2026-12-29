@@ -71,7 +71,7 @@ export default function AdminExcelImport({entity,onImported}:{entity:ImportEntit
      <button type="button" className="button button-outline" onClick={close}>Close</button>
      {!result&&<>
       <button type="button" className="button button-outline" disabled={!file||busy} onClick={()=>void send('preview')}>{busy?'Checking…':'Preview rows'}</button>
-      <button type="button" className="button button-primary" disabled={!file||busy||!preview||preview.summary.ready===0} onClick={()=>void send('commit')}><Upload size={15}/>{busy?'Importing…':'Import valid rows'}</button>
+      <button type="button" className="button button-primary" disabled={!file||busy||!preview||preview.summary.ready===0} title={!preview?'Preview rows before importing':preview.summary.ready===0?'No valid rows to import':undefined} onClick={()=>void send('commit')}><Upload size={15}/>{busy?'Importing…':'Import valid rows'}</button>
      </>}
      {result&&<button type="button" className="button button-primary" onClick={close}>Done</button>}
     </div>

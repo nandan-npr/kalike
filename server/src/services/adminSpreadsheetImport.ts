@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs'
+import JSZip from 'jszip'
 import { z } from 'zod'
 import { HttpError } from '../http/errors.js'
 import { JobListing } from '../models/JobListing.js'
@@ -221,12 +222,26 @@ async function existingKeys(entity:ImportEntity,data:ImportData[]):Promise<Set<s
  const found=await EmployeeReferral.find({email:{$in:emails}}).select('email').lean()
  return new Set(found.map(item=>item.email.toLowerCase()))
 }
+async function normalizeExcelJsTableRelationships(buffer:Buffer):Promise<Buffer>{
+ const archive=await JSZip.loadAsync(buffer)
+ let changed=false
+ const relationshipFiles=Object.keys(archive.files).filter(path=>/^xl\/worksheets\/_rels\/[^/]+\.xml\.rels$/.test(path))
+ for(const path of relationshipFiles){
+  const entry=archive.file(path)
+  if(!entry)continue
+  const xml=await entry.async('string')
+  const normalized=xml.replace(/Target="\/xl\/tables\/([^"]+)"/g,'Target="../tables/$1"')
+  if(normalized!==xml){archive.file(path,normalized);changed=true}
+ }
+ return changed?Buffer.from(await archive.generateAsync({type:'nodebuffer',compression:'DEFLATE'})):buffer
+}
+
 export async function prepareAdminSpreadsheet(buffer:Buffer,fileName:string,entity:ImportEntity):Promise<AdminSpreadsheetImport>{
  if(buffer.length===0)throw new HttpError(400,'IMPORT_FILE_EMPTY','Choose an Excel workbook to import.')
  if(buffer.length>MAX_FILE_BYTES)throw new HttpError(413,'IMPORT_FILE_TOO_LARGE','Excel workbooks must be 5 MB or smaller.')
  if(buffer[0]!==0x50||buffer[1]!==0x4b)throw new HttpError(415,'IMPORT_XLSX_REQUIRED','Upload a modern .xlsx Excel workbook. Legacy .xls files are not supported.')
  const workbook=new ExcelJS.Workbook()
- try{await workbook.xlsx.load(buffer as unknown as Parameters<typeof workbook.xlsx.load>[0])}catch{throw new HttpError(422,'IMPORT_WORKBOOK_INVALID','KALIKE could not read this Excel workbook. Re-save it as .xlsx and try again.')}
+ try{const compatibleBuffer=await normalizeExcelJsTableRelationships(buffer);await workbook.xlsx.load(compatibleBuffer as unknown as Parameters<typeof workbook.xlsx.load>[0])}catch(error){console.error('Admin Excel workbook parsing failed:',error);throw new HttpError(422,'IMPORT_WORKBOOK_INVALID','KALIKE could not read this Excel workbook. Re-save it as .xlsx and try again.')}
  if(workbook.worksheets.length>MAX_SHEETS)throw new HttpError(422,'IMPORT_TOO_MANY_SHEETS','A workbook can contain at most '+MAX_SHEETS+' worksheets.')
  const rows:ParsedRow[]=[]
  const sheets:SheetReport[]=[]
