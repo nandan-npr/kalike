@@ -14,7 +14,6 @@ export default function CareersPage() {
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState<Record<string,string>>({})
   const [page,setPage]=useState(1)
-  const [pages,setPages]=useState(1)
   const [refresh,setRefresh]=useState(0)
   const params=new URLSearchParams({page:String(page),limit:'10'})
   if(query.trim())params.set('q',query.trim())
