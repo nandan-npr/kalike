@@ -43,6 +43,7 @@ export default function SettingsPage(){
   const [sessionsError,setSessionsError]=useState('')
   const [sessionActionId,setSessionActionId]=useState('')
   const [sessionMessage,setSessionMessage]=useState('')
+  const [sessionError,setSessionError]=useState('')
   const [passwordMessage,setPasswordMessage]=useState('')
   const [passwordBusy,setPasswordBusy]=useState(false)
   const [logoutTarget,setLogoutTarget]=useState<LogoutTarget>(null)
@@ -74,12 +75,12 @@ export default function SettingsPage(){
   })
 
   const revokeSession=async(session:ActiveSession)=>{
-    setSessionActionId(session.id);setSessionMessage('')
+    setSessionActionId(session.id);setSessionMessage('');setSessionError('')
     try{
       await api('/auth/sessions/'+session.id,{method:'DELETE'})
       setSessionMessage('The other session has been signed out.')
       await loadSessions()
-    }catch(error){setSessionMessage(error instanceof Error?error.message:'That session could not be revoked.')}
+    }catch(error){setSessionError(error instanceof Error?error.message:'That session could not be revoked.')}
     finally{setSessionActionId('')}
   }
 
@@ -148,7 +149,7 @@ export default function SettingsPage(){
           {!session.isCurrent&&<button className="button button-outline button-small settings-revoke-button" type="button" disabled={sessionActionId===session.id} onClick={()=>void revokeSession(session)}>{sessionActionId===session.id?'Ending…':'Sign out'}</button>}
         </div>)}
       </div>}
-      {sessionMessage&&<SuccessMessage>{sessionMessage}</SuccessMessage>}
+      {sessionMessage&&<SuccessMessage>{sessionMessage}</SuccessMessage>}{sessionError&&<BackendNotice>{sessionError}</BackendNotice>}
       <div className="settings-session-footnote"><CalendarClock size={14}/> Sessions expire automatically after their security lifetime.</div>
     </section>
 
