@@ -5,7 +5,7 @@ import type { Edge, Node, NodeProps, NodeTypes } from '@xyflow/react'
 import { ArrowLeft, ArrowUpRight, BookOpen, Bookmark, BookmarkCheck, ChevronDown, ChevronRight, PanelRightClose, Search, X } from 'lucide-react'
 import { BackendNotice, ProgressBadge } from '../components/Common'
 import { api } from '../lib/api'
-import { useApiQuery } from '../lib/useApiQuery'
+import { invalidateApiQueryCache, useApiQuery } from '../lib/useApiQuery'
 import { useAuth } from '../lib/authContext'
 import { progressOptions, useProgressStore } from '../lib/progress'
 import type { ProgressStatus } from '../lib/progress'
@@ -172,8 +172,8 @@ export default function RoadmapDetailPage(){
   const titleForBranch=(slug:string)=>{const branch=data?.entries.find((entry)=>entry.kind==='roadmap'&&entry.slug===slug);return branch?.kind==='roadmap'?branch.title:slug}
   const matching=refs.filter((id)=>id.toLowerCase().includes(search.toLowerCase())||(id.startsWith('path:')?titleForBranch(id.slice(5)).toLowerCase().includes(search.toLowerCase()):(topicMap[id]?.title.toLowerCase().includes(search.toLowerCase())??false)))
   const fitViewOptions={padding:.18,minZoom:.15,maxZoom:1.5}
-  const changeStatus=async(topicId:string,value:ProgressStatus)=>{setSaving(true);setProgressError('');try{await setStatus(topicId,value,roadmapId);roadmapQuery.setData((current)=>current?{...current,progress:{...current.progress,isSaved:true}}:current)}catch(error){setProgressError(error instanceof Error?error.message:'Progress could not be saved.')}finally{setSaving(false)}}
-  const toggleSaved=async()=>{setSavingRoadmap(true);setSaveError('');try{await api('/progress/roadmaps/'+encodeURIComponent(roadmapId),{method:isSaved?'DELETE':'POST'});roadmapQuery.setData((current)=>current?{...current,progress:{...current.progress,isSaved:!isSaved}}:current)}catch(error){setSaveError(error instanceof Error?error.message:'Roadmap could not be updated.')}finally{setSavingRoadmap(false)}}
+  const changeStatus=async(topicId:string,value:ProgressStatus)=>{setSaving(true);setProgressError('');try{await setStatus(topicId,value,roadmapId);roadmapQuery.setData((current)=>current?{...current,progress:{...current.progress,isSaved:true}}:current);invalidateApiQueryCache(`student:${user?.id??'unknown'}:progress-overview`)}catch(error){setProgressError(error instanceof Error?error.message:'Progress could not be saved.')}finally{setSaving(false)}}
+  const toggleSaved=async()=>{setSavingRoadmap(true);setSaveError('');try{await api('/progress/roadmaps/'+encodeURIComponent(roadmapId),{method:isSaved?'DELETE':'POST'});roadmapQuery.setData((current)=>current?{...current,progress:{...current.progress,isSaved:!isSaved}}:current);invalidateApiQueryCache(`student:${user?.id??'unknown'}:progress-overview`)}catch(error){setSaveError(error instanceof Error?error.message:'Roadmap could not be updated.')}finally{setSavingRoadmap(false)}}
 
   if(loading)return <div className="loading-page" role="status">Loading roadmap…</div>
   if(!data)return <div className="not-found inside-workspace"><span className="eyebrow">Roadmap unavailable</span><h1>{currentError?'This learning path could not be loaded.':'That learning path isn’t available.'}</h1>{currentError&&<BackendNotice>{currentError}</BackendNotice>}<Link to="/app/roadmaps" className="button button-primary">Back to roadmaps</Link></div>
