@@ -290,6 +290,30 @@ describe('KALIKE API',()=>{
     expect(await AuditLog.countDocuments()).toBeGreaterThanOrEqual(3)
   })
 
+  it('tracks private focus sessions and daily study targets',async()=>{
+    const student=await makeStudent({email:'study-planner@example.test'})
+    const isolated=await makeStudent({email:'study-planner-isolated@example.test'})
+    const empty=await student.agent.get('/api/v1/study/overview').expect(200)
+    expect(empty.body.data).toMatchObject({dailyTargetMinutes:60,todaySeconds:0,todayMinutes:0,todaySessions:[]})
+
+    await student.agent.put('/api/v1/study/target').send({dailyTargetMinutes:45}).expect(200)
+    await student.agent.post('/api/v1/study/sessions').send({durationSeconds:1200}).expect(201)
+    const overview=await student.agent.get('/api/v1/study/overview').expect(200)
+    expect(overview.body.data.dailyTargetMinutes).toBe(45)
+    expect(overview.body.data.todaySeconds).toBe(1200)
+    expect(overview.body.data.todayMinutes).toBe(20)
+    expect(overview.body.data.todaySessions).toHaveLength(1)
+    expect(overview.body.data.todaySessions[0].durationSeconds).toBe(1200)
+
+    const privateOverview=await isolated.agent.get('/api/v1/study/overview').expect(200)
+    expect(privateOverview.body.data).toMatchObject({dailyTargetMinutes:60,todaySeconds:0,todaySessions:[]})
+    await student.agent.put('/api/v1/study/target').send({dailyTargetMinutes:17}).expect(422)
+    await student.agent.post('/api/v1/study/sessions').send({durationSeconds:59}).expect(422)
+    const admin=await makeAdmin('study-planner-admin@example.test')
+    await admin.agent.get('/api/v1/study/overview').expect(403)
+    await request(app).get('/api/v1/study/overview').expect(401)
+  })
+
   it('reports the isolated database name in health checks',async()=>{
     const health=await request(app).get('/api/v1/health').expect(200)
     expect(health.body.data).toEqual({status:'ok',database:'connected',databaseName:'kalike'})
