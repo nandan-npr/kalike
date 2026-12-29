@@ -11,6 +11,8 @@ let mongo:MongoMemoryServer
 process.env.NODE_ENV='test'
 process.env.PORT='3001'
 process.env.MONGODB_URI='mongodb://127.0.0.1:27017/kalike-test-placeholder'
+process.env.UPSTASH_REDIS_REST_URL=''
+process.env.UPSTASH_REDIS_REST_TOKEN=''
 process.env.JWT_ACCESS_SECRET='isolated-test-access-secret-0123456789-abcdef'
 process.env.JWT_REFRESH_SECRET='isolated-test-refresh-secret-9876543210-fedcba'
 process.env.FRONTEND_ORIGIN='http://localhost:5173'
@@ -32,6 +34,8 @@ afterEach(async()=>{
   await Promise.all(Object.values(mongoose.connection.collections).map((collection)=>collection.deleteMany({})))
   await rm(privateUploadDir,{recursive:true,force:true})
   await mkdir(privateUploadDir,{recursive:true})
+  const {resetLoginRateLimitsForTests}=await import('../src/http/loginRateLimits.js')
+  await resetLoginRateLimitsForTests()
 })
 
 afterAll(async()=>{

@@ -7,13 +7,13 @@ import { StudentLearningActivity } from '../models/StudentLearningActivity.js'
 import { StudentRoadmap } from '../models/StudentRoadmap.js'
 import { StudentTopicProgress } from '../models/StudentTopicProgress.js'
 import { RoadmapTopic } from '../models/RoadmapTopic.js'
-import { findRoadmap, findTopic, listAllRoadmaps } from '../services/roadmaps.js'
+import { findRoadmap, findTopic, listAllRoadmapsCached } from '../services/roadmaps.js'
 
 const router=Router()
 const statusSchema=z.object({status:z.enum(['locked','available','in-progress','completed'])})
 router.use(requireAuth,requireRole('student'))
 
-function collectTopicIds(slug:string,roadmaps:Map<string,Awaited<ReturnType<typeof listAllRoadmaps>>[number]>,visited=new Set<string>()):string[]{
+function collectTopicIds(slug:string,roadmaps:Map<string,Awaited<ReturnType<typeof listAllRoadmapsCached>>[number]>,visited=new Set<string>()):string[]{
   if(visited.has(slug))return []
   visited.add(slug)
   const roadmap=roadmaps.get(slug)
@@ -29,17 +29,27 @@ router.get('/',asyncRoute(async(req,res)=>{
 router.get('/overview',asyncRoute(async(req,res)=>{
   const studentId=new Types.ObjectId(req.auth!.userId)
   const yearAgo=new Date(Date.now()-365*24*60*60*1000)
-  const [allRoadmaps,savedRoadmaps,progressItems,activityDays,recentActivities]=await Promise.all([
-    listAllRoadmaps(),
-    StudentRoadmap.find({studentId}).sort({updatedAt:-1}).lean(),
-    StudentTopicProgress.find({studentId}).sort({updatedAt:-1}).lean(),
+  const [allRoadmaps,savedRoadmaps,progressItems,activityResults]=await Promise.all([
+    listAllRoadmapsCached(),
+    StudentRoadmap.find({studentId}).select('roadmapSlug updatedAt').sort({updatedAt:-1}).lean(),
+    StudentTopicProgress.find({studentId}).select('canonicalTopicId status updatedAt').sort({updatedAt:-1}).lean(),
     StudentLearningActivity.aggregate([
-      {$match:{studentId,createdAt:{$gte:yearAgo}}},
-      {$group:{_id:{$dateToString:{format:'%Y-%m-%d',date:'$createdAt',timezone:'Asia/Kolkata'}},count:{$sum:1}}},
-      {$sort:{_id:1}},
+      {$match:{studentId}},
+      {$facet:{
+        days:[
+          {$match:{createdAt:{$gte:yearAgo}}},
+          {$group:{_id:{$dateToString:{format:'%Y-%m-%d',date:'$createdAt',timezone:'Asia/Kolkata'}},count:{$sum:1}}},
+          {$sort:{_id:1}},
+        ],
+        recent:[
+          {$sort:{createdAt:-1}},
+          {$limit:40},
+          {$project:{_id:0,canonicalTopicId:1,roadmapSlug:1,status:1,kind:1,createdAt:1}},
+        ],
+      }},
     ]),
-    StudentLearningActivity.find({studentId}).sort({createdAt:-1}).limit(40).lean(),
   ])
+  const activitySummary=activityResults[0]??{days:[],recent:[]}
   const roadmapBySlug=new Map(allRoadmaps.map((item)=>[item.slug,item]))
   const progressById=new Map(progressItems.map((item)=>[item.canonicalTopicId,item]))
   const roadmaps=savedRoadmaps.flatMap((saved)=>{
@@ -57,20 +67,20 @@ router.get('/overview',asyncRoute(async(req,res)=>{
   const completedTopics=progressItems.filter((item)=>item.status==='completed').length
   const inProgressTopics=progressItems.filter((item)=>item.status==='in-progress').length
   const trackedTopics=progressItems.filter((item)=>item.status!=='locked').length
-  const recent=recentActivities.map((item)=>({topicId:item.canonicalTopicId,roadmapSlug:item.roadmapSlug??null,status:item.status,kind:item.kind,createdAt:item.createdAt.toISOString()}))
+  const recentRaw=activitySummary.recent as Array<{canonicalTopicId:string;roadmapSlug?:string|null;status:string;kind:string;createdAt:Date}>
+  const recent=recentRaw.map((item)=>({topicId:item.canonicalTopicId,roadmapSlug:item.roadmapSlug??null,status:item.status,kind:item.kind,createdAt:item.createdAt.toISOString()}))
   const currentLearning=progressItems.find((item)=>item.status==='in-progress'||item.status==='available')
-  const continueHistory=currentLearning?recentActivities.find((item)=>item.canonicalTopicId===currentLearning.canonicalTopicId&&item.roadmapSlug):null
+  const continueHistory=currentLearning?recentRaw.find((item)=>item.canonicalTopicId===currentLearning.canonicalTopicId&&item.roadmapSlug):null
   const continueActivity=currentLearning?{topicId:currentLearning.canonicalTopicId,roadmapSlug:continueHistory?.roadmapSlug??null,status:currentLearning.status,createdAt:currentLearning.updatedAt.toISOString()}:null
-  const continueTopic=continueActivity?await RoadmapTopic.findOne({canonicalId:continueActivity.topicId}).select('title').lean():null
-  const recentTopicIds=[...new Set(recent.slice(0,8).map((item)=>item.topicId))]
-  const recentTopics=await RoadmapTopic.find({canonicalId:{$in:recentTopicIds}}).select('canonicalId title').lean()
-  const topicTitles=new Map(recentTopics.map((item)=>[item.canonicalId,item.title]))
+  const recentTopicIds=[...new Set([...recent.slice(0,8).map((item)=>item.topicId),...(continueActivity?[continueActivity.topicId]:[])])]
+  const topicDocuments=await RoadmapTopic.find({canonicalId:{$in:recentTopicIds}}).select('canonicalId title').lean()
+  const topicTitles=new Map(topicDocuments.map((item)=>[item.canonicalId,item.title]))
   res.json({data:{
     stats:{completedTopics,inProgressTopics,trackedTopics,savedRoadmaps:roadmaps.length},
     roadmaps,
-    activityDays:activityDays.map((item:{_id:string;count:number})=>({date:item._id,count:item.count})),
+    activityDays:(activitySummary.days as Array<{_id:string;count:number}>).map((item)=>({date:item._id,count:item.count})),
     recentActivity:recent.slice(0,8).map((item)=>({...item,title:topicTitles.get(item.topicId)??item.topicId})),
-    continueLearning:continueActivity?{topicId:continueActivity.topicId,title:continueTopic?.title??continueActivity.topicId,roadmapSlug:continueActivity.roadmapSlug,status:continueActivity.status,updatedAt:continueActivity.createdAt}:null,
+    continueLearning:continueActivity?{topicId:continueActivity.topicId,title:topicTitles.get(continueActivity.topicId)??continueActivity.topicId,roadmapSlug:continueActivity.roadmapSlug,status:continueActivity.status,updatedAt:continueActivity.createdAt}:null,
   }})
 }))
 
@@ -110,14 +120,42 @@ router.put('/topics/:canonicalId',asyncRoute(async(req,res)=>{
   if(!topic)throw new HttpError(404,'TOPIC_NOT_FOUND','This learning topic is not available.')
   const roadmapSlug=typeof req.query.roadmap==='string'?routeParam(req.query.roadmap,'Roadmap slug'):null
   if(roadmapSlug&&!await findRoadmap(roadmapSlug))throw new HttpError(404,'ROADMAP_NOT_FOUND','This roadmap is not available.')
-  const previous=await StudentTopicProgress.findOne({studentId:req.auth!.userId,canonicalTopicId:topic.canonicalId}).lean()
-  const item=await StudentTopicProgress.findOneAndUpdate({studentId:req.auth!.userId,canonicalTopicId:topic.canonicalId},{$set:{status}},{returnDocument:'after',upsert:true,runValidators:true,setDefaultsOnInsert:true})
-  if(roadmapSlug){
-    await StudentRoadmap.findOneAndUpdate({studentId:req.auth!.userId,roadmapSlug},{$setOnInsert:{studentId:req.auth!.userId,roadmapSlug}},{upsert:true,returnDocument:'after',setDefaultsOnInsert:true})
+
+  const studentId=new Types.ObjectId(req.auth!.userId)
+  const now=new Date()
+  const progressFilter={studentId,canonicalTopicId:topic.canonicalId,status:{$ne:status}}
+  let item=await StudentTopicProgress.findOneAndUpdate(
+    progressFilter,
+    {$set:{status,updatedAt:now}},
+    {returnDocument:'after',runValidators:true,timestamps:false},
+  )
+  let changed=Boolean(item)
+
+  if(!item){
+    try{
+      const created=await StudentTopicProgress.create({studentId,canonicalTopicId:topic.canonicalId,status,createdAt:now,updatedAt:now})
+      item=created
+      changed=true
+    }catch(error){
+      const duplicateKey=typeof error==='object'&&error!==null&&'code' in error&&error.code===11000
+      if(!duplicateKey)throw error
+      item=await StudentTopicProgress.findOneAndUpdate(
+        progressFilter,
+        {$set:{status,updatedAt:now}},
+        {returnDocument:'after',runValidators:true,timestamps:false},
+      )
+      changed=Boolean(item)
+      item??=await StudentTopicProgress.findOne({studentId,canonicalTopicId:topic.canonicalId})
+    }
   }
-  if(previous?.status!==status){
+  if(!item)throw new HttpError(500,'PROGRESS_SAVE_FAILED','Your learning progress could not be saved.')
+
+  if(roadmapSlug){
+    await StudentRoadmap.findOneAndUpdate({studentId,roadmapSlug},{$setOnInsert:{studentId,roadmapSlug}},{upsert:true,returnDocument:'after',setDefaultsOnInsert:true})
+  }
+  if(changed){
     const kind=status==='completed'?'topic-completed':status==='in-progress'?'topic-started':'progress-updated'
-    await StudentLearningActivity.create({studentId:req.auth!.userId,canonicalTopicId:topic.canonicalId,roadmapSlug,kind,status})
+    await StudentLearningActivity.create({studentId,canonicalTopicId:topic.canonicalId,roadmapSlug,kind,status})
   }
   res.json({data:{topicId:item.canonicalTopicId,status:item.status,updatedAt:item.updatedAt}})
 }))

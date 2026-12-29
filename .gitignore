@@ -55,3 +55,7 @@ service-account*.json
 Thumbs.db
 
 .vercel
+
+# Local load-test accounts and data (never commit test credentials)
+/k6/users.csv
+/k6/users*.txt

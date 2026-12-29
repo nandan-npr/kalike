@@ -8,7 +8,8 @@ Authentication uses HTTP-only access and refresh cookies. Send requests with cre
 
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
-| GET | `/health` | Public | API and database health; includes the connected database name |
+| GET | `/health/live` | Public | Process liveness; does not wait for MongoDB |
+| GET | `/health` | Public | API and database readiness; includes the connected database name |
 
 ## Authentication
 
@@ -26,7 +27,7 @@ Authentication uses HTTP-only access and refresh cookies. Send requests with cre
 
 Passwords must be at least 10 characters and no more than 72 UTF-8 bytes. Admin setup requires a 12 character minimum.
 
-Login limits are separate, IP based, and count unsuccessful attempts: 10 student failures or 8 admin failures per 15 minutes. A successful sign-in clears that role's counter for the requesting IP. A 429 response includes `Retry-After` and `error.retryAfterSeconds`. Registration is limited separately to 10 requests per hour; password reset requests are limited to 4 per hour, with reset-token submissions limited separately to 10 per hour.
+Login failures are limited by normalized account email: 10 student failures or 8 admin failures per 15 minutes. A successful sign-in clears that account's counter. General traffic is limited to 150,000 requests per IP per 15 minutes to accommodate heavy shared-network traffic; registration/password-reset routes also have separate IP-based limits so shared campus networks are less likely to block ordinary sign-ins. Registration is limited to 5 attempts per email and 500 per IP per hour. Password-reset requests are limited to 4 per email and 30 per IP per hour; reset-token submissions are limited to 10 per token and 50 per IP per hour. When Upstash Redis credentials are configured, these counters are shared across serverless instances; during a Redis outage, the limiter falls back to per-instance memory and logs a warning.
 
 ## Contact form
 
@@ -58,11 +59,12 @@ Resume files are signature checked and stored outside public static files. The A
 | GET | `/roadmaps/topics/:canonicalId` | Student | Get canonical topic and active learning resources. |
 | GET | `/progress` | Student | Get the student's saved statuses by canonical topic ID. |
 | GET | `/progress/roadmaps/:slug` | Student | Get roadmap topic statuses and manually derived completion percentage. |
+| GET | `/progress/overview` | Student | Read dashboard stats, saved roadmaps, activity chart and recent learning history. Shared catalogue data is briefly cached per warm instance. |
 | PUT | `/progress/topics/:canonicalId` | Student | Save `{ "status": "locked" | "available" | "in-progress" | "completed" }`. |
 
 Each student has one progress record per canonical topic. Progress changes only when the student submits a new status; branches and standalone skill roadmaps reuse the same topic IDs.
 
-## Jobs
+## Study planner\n\n| Method | Path | Access | Purpose |\n| --- | --- | --- | --- |\n| GET | `/study/overview` | Student | Read the daily target and today's completed focus sessions. |\n| PUT | `/study/target` | Student | Set `dailyTargetMinutes`. |\n| POST | `/study/sessions` | Student, rate limited | Record a completed session of 60 seconds to 4 hours. Send an optional `Idempotency-Key` header (8–128 allowed characters). Reusing the same key and duration returns the original record with HTTP 200; reusing it with a different duration returns HTTP 409. Each student is limited to 120 session submissions per 15 minutes.\n\n## Jobs
 
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |

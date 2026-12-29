@@ -1,0 +1,73 @@
+name: KALIKE checks
+
+on:
+  push:
+    branches:
+      - main
+      - "perf/**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kalike-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build, lint and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install API dependencies
+        run: npm install --prefix server --no-audit --no-fund
+
+      - name: Lint changed implementation files
+        run: >-
+          npx eslint
+          server/src/config/database.ts
+          server/src/config/env.ts
+          server/src/http/loginRateLimits.ts
+          server/src/http/sharedRateLimitStore.ts
+          server/src/app.ts
+          server/src/routes/auth.routes.ts
+          server/src/routes/progress.routes.ts
+          server/src/routes/roadmaps.routes.ts
+          server/src/routes/study.routes.ts
+          server/src/services/roadmaps.ts
+          server/tests/api.test.ts
+          server/tests/setup.ts
+          src/lib/api.ts
+          src/pages/StudyPlannerPage.tsx
+          k6/kalike-capacity.js
+          k6/kalike-registration.js
+
+      - name: Build API and frontend
+        run: npm run build
+
+      - name: Run API integration tests
+        run: npm run test:server
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser end-to-end tests
+        run: npm run test:e2e

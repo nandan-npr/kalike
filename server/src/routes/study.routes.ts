@@ -1,10 +1,13 @@
+import { createHash } from 'node:crypto'
 import { Router } from 'express'
 import { Types } from 'mongoose'
+import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { requireAuth, requireRole } from '../http/auth.js'
-import { asyncRoute } from '../http/errors.js'
+import { asyncRoute, HttpError } from '../http/errors.js'
 import { StudentStudyPreference } from '../models/StudentStudyPreference.js'
 import { StudentStudySession } from '../models/StudentStudySession.js'
+import { createSharedRateLimitStore } from '../http/sharedRateLimitStore.js'
 
 const router = Router()
 const targetSchema = z.object({
@@ -13,6 +16,8 @@ const targetSchema = z.object({
 const sessionSchema = z.object({
   durationSeconds: z.number().int().min(60).max(14400),
 })
+const idempotencyKeySchema=z.string().min(8).max(128).regex(/^[A-Za-z0-9._:-]+$/).optional()
+const sessionWriteLimiter=rateLimit({windowMs:15*60*1000,limit:120,keyGenerator:(req)=>req.auth!.userId.toString(),store:createSharedRateLimitStore('study-session-writes',15*60*1000),standardHeaders:'draft-8',legacyHeaders:false,handler(_req,res){res.status(429).json({error:{code:'STUDY_SESSION_RATE_LIMITED',message:'Too many study-session submissions. Please try again later.'}})}})
 
 router.use(requireAuth, requireRole('student'))
 
@@ -61,14 +66,33 @@ router.put('/target', asyncRoute(async (req, res) => {
   res.json({ data: { dailyTargetMinutes: preference.dailyTargetMinutes } })
 }))
 
-router.post('/sessions', asyncRoute(async (req, res) => {
+router.post('/sessions', sessionWriteLimiter, asyncRoute(async (req, res) => {
   const { durationSeconds } = sessionSchema.parse(req.body)
-  const session = await StudentStudySession.create({
-    studentId: req.auth!.userId,
-    durationSeconds,
-    completedAt: new Date(),
-  })
-  res.status(201).json({
+  const idempotencyKey=idempotencyKeySchema.parse(req.get('Idempotency-Key') ?? req.body?.idempotencyKey)
+  const studentId=req.auth!.userId
+  const sessionId=idempotencyKey
+    ?new Types.ObjectId(createHash('sha256').update(studentId.toString()).update(':').update(idempotencyKey).digest().subarray(0,12))
+    :new Types.ObjectId()
+  let created=true
+  let session:InstanceType<typeof StudentStudySession>
+  try{
+    session=await StudentStudySession.create({
+      _id:sessionId,
+      studentId,
+      durationSeconds,
+      ...(idempotencyKey?{idempotencyKey}:{}),
+      completedAt:new Date(),
+    })
+  }catch(error){
+    const duplicateKey=typeof error==='object'&&error!==null&&'code' in error&&error.code===11000
+    if(!idempotencyKey||!duplicateKey)throw error
+    const existing=await StudentStudySession.findById(sessionId)
+    if(!existing)throw error
+    if(existing.durationSeconds!==durationSeconds)throw new HttpError(409,'IDEMPOTENCY_KEY_REUSED','This study-session key was already used with a different duration.')
+    session=existing
+    created=false
+  }
+  res.status(created?201:200).json({
     data: {
       durationSeconds: session.durationSeconds,
       completedAt: session.completedAt.toISOString(),

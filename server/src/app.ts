@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { rateLimit } from 'express-rate-limit'
 import { env } from './config/env.js'
 import { connectDatabase } from './config/database.js'
+import { createSharedRateLimitStore } from './http/sharedRateLimitStore.js'
 import { errorHandler, HttpError, notFoundHandler } from './http/errors.js'
 import { browserOriginGuard, corsMiddleware, securityHeaders } from './http/security.js'
 import adminRoutes from './routes/admin.routes.js'
@@ -29,23 +30,20 @@ app.use(securityHeaders)
 app.use(corsMiddleware)
 app.use(browserOriginGuard)
 app.use(pinoHttp({genReqId:(req)=>req.headers['x-request-id']?.toString().slice(0,100)??randomUUID(),redact:['req.headers.cookie','req.headers.authorization','req.headers.x-vercel-oidc-token','req.headers.x-vercel-proxy-signature','res.headers.set-cookie'],autoLogging:env.NODE_ENV!=='test',customLogLevel(_req,res,error){if(error||res.statusCode>=500)return 'error';if(res.statusCode>=400)return 'warn';return 'info'}}))
-let databaseConnection:Promise<void>|undefined
+app.get('/api/v1/health/live',(_req,res)=>res.status(200).json({data:{status:'ok'}}))
 app.use((req,_res,next)=>{
   if(CareerRoadmap.db.readyState===1&&SkillRoadmap.db.readyState===1){next();return}
-  if(CareerRoadmap.db.readyState===0)databaseConnection=undefined
-  databaseConnection??=connectDatabase().catch((error:unknown)=>{
-    databaseConnection=undefined
+  void connectDatabase().then(()=>next(),(error:unknown)=>{
     const errorName=error instanceof Error?error.name:'UnknownError'
     req.log?.error({databaseConnectionErrorName:errorName,requestId:req.id},'KALIKE database connection failed')
-    throw new HttpError(503,'DATABASE_UNAVAILABLE','The service is temporarily unavailable.')
+    next(new HttpError(503,'DATABASE_UNAVAILABLE','The service is temporarily unavailable.'))
   })
-  void databaseConnection.then(()=>next(),next)
 })
 app.use(express.json({limit:'1mb',strict:true}))
 app.use(express.urlencoded({extended:false,limit:'32kb'}))
 app.use(cookieParser())
 
-const globalLimiter=rateLimit({windowMs:15*60*1000,limit:300,standardHeaders:'draft-8',legacyHeaders:false,handler(_req,res){res.status(429).json({error:{code:'RATE_LIMITED',message:'Too many requests. Please try again later.'}})}})
+const globalLimiter=rateLimit({windowMs:15*60*1000,limit:150_000,store:createSharedRateLimitStore('global',15*60*1000),standardHeaders:'draft-8',legacyHeaders:false,handler(_req,res){res.status(429).json({error:{code:'RATE_LIMITED',message:'Too many requests. Please try again later.'}})}})
 app.use('/api/v1',globalLimiter)
 app.get('/api/v1/health',(_req,res)=>{
   const dbReady=CareerRoadmap.db.readyState===1&&SkillRoadmap.db.readyState===1
