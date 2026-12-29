@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BookOpen, BriefcaseBusiness, ContactRound, LayoutDashboard, Menu, Settings, Timer, UserRound, UsersRound, X } from 'lucide-react'
 import { BackendNotice, Brand } from '../components/Common'
@@ -21,6 +21,14 @@ export default function StudentLayout() {
   const close = () => setOpen(false)
   const warmRoute = (path: string) => () => preloadStudentRoute(path)
   useEffect(()=>{window.scrollTo({top:0,behavior:'auto'})},[location.pathname])
+  useEffect(()=>{
+    const timer=window.setTimeout(()=>{
+      preloadStudentRoute('/app/my-learning')
+      preloadStudentRoute('/app/roadmaps')
+      preloadStudentRoute('/app/study-planner')
+    },1200)
+    return ()=>window.clearTimeout(timer)
+  },[])
   if (loading) return <div className="loading-page" role="status">Restoring your session…</div>
   if (authError) return <main className="not-found inside-workspace"><h1>We couldn’t restore your session.</h1><BackendNotice>{authError}</BackendNotice><button className="button button-primary" onClick={() => void reload()}>Try again</button></main>
   if (!user) return <Navigate to="/signin" replace state={{ from: location.pathname }} />
@@ -46,6 +54,6 @@ export default function StudentLayout() {
       <NavLink to="/app/careers" onPointerEnter={warmRoute('/app/careers')} onFocus={warmRoute('/app/careers')} onTouchStart={warmRoute('/app/careers')} className={({isActive})=>`mobile-quick-link ${isActive?'active':''}`}><BriefcaseBusiness size={18}/><span>Careers</span></NavLink>
       <button type="button" className={`mobile-quick-link ${open?'active':''}`} onClick={()=>setOpen((value)=>!value)}><Menu size={18}/><span>More</span></button>
     </nav>
-    <div className="workspace-main"><header className="workspace-topbar"><div><span className="topbar-mobile-brand">KALIKE</span><span className="preview-label">Your learning workspace</span></div><Link to="/" className="topbar-link">Public site</Link></header><main className="workspace-content"><Outlet /></main></div>
+    <div className="workspace-main"><header className="workspace-topbar"><div><span className="topbar-mobile-brand">KALIKE</span><span className="preview-label">Your learning workspace</span></div><Link to="/" className="topbar-link">Public site</Link></header><main className="workspace-content"><Suspense fallback={<div className="workspace-route-loading" role="status">Loading your workspace…</div>}><Outlet /></Suspense></main></div>
   </div>
 }
