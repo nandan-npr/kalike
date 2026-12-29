@@ -133,7 +133,7 @@ export default function StudyPlannerPage() {
     startedAtRef.current = Date.now()
     setIsRunning(true)
     setNotice('')
-    setError('')
+    setActionError('')
     writeTimerSnapshot(selectedMinutes * 60, elapsedBeforeRef.current, startedAtRef.current)
   }
 
@@ -177,12 +177,12 @@ export default function StudyPlannerPage() {
 
   const saveTarget = async (minutes: number) => {
     setTargetSaving(true)
-    setError('')
+    setActionError('')
     try {
       await apiRequest('/study/target', { method: 'PUT', body: { dailyTargetMinutes: minutes } })
       overviewQuery.setData((current) => current ? { ...current, dailyTargetMinutes: minutes } : current)
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Your daily goal could not be saved.')
+      setActionError(failure instanceof Error ? failure.message : 'Your daily goal could not be saved.')
     } finally {
       setTargetSaving(false)
     }
