@@ -144,7 +144,7 @@ export default function AccountPage(){
     <div className="account-layout account-layout-advanced">
       <nav className="account-tabs account-tabs-advanced" aria-label="Profile sections">
         <div className="account-tabs-title"><span>PROFILE SECTIONS</span><small>{requiredTabs.filter((item)=>score.sections[item]).length} / {requiredTabs.length} complete</small></div>
-        {profileTabs.map((item,index)=>{
+        {profileTabs.map((item)=>{
           const Icon=sectionMeta[item].icon
           const complete=item==='Resume'?Boolean(resume):Boolean(score.sections[item])
           return <button type="button" className={tab===item?'active':''} key={item} onClick={()=>{setTab(item);setFeedback('');setResumeError('');setResumeMessage('')}}>
