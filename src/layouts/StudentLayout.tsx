@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, BriefcaseBusiness, ContactRound, GraduationCap, LayoutDashboard, LogOut, Menu, Settings, UserRound, UsersRound, X } from 'lucide-react'
+import { BookOpen, BriefcaseBusiness, ContactRound, GraduationCap, LayoutDashboard, LogOut, Menu, Settings, Timer, UserRound, UsersRound, X } from 'lucide-react'
 import { BackendNotice, Brand } from '../components/Common'
 import { useAuth } from '../lib/authContext'
 
 const mainLinks = [
   { to: '/app/my-learning', label: 'My Learning', icon: LayoutDashboard },
+  { to: '/app/study-planner', label: 'Study Planner', icon: Timer },
   { to: '/app/roadmaps', label: 'Roadmaps', icon: BookOpen },
   { to: '/app/careers', label: 'Careers', icon: BriefcaseBusiness },
   { to: '/app/hr-contacts', label: 'HR Contact List', icon: ContactRound },
