@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BookOpen, BriefcaseBusiness, ContactRound, LayoutDashboard, Menu, Settings, Timer, UserRound, UsersRound, X } from 'lucide-react'
 import { BackendNotice, Brand } from '../components/Common'
 import { useAuth } from '../lib/authContext'
-import { preloadStudentRoute } from '../lib/studentRoutePrefetch'
+import { preloadStudentRoute, preloadStudentRouteData } from '../lib/studentRoutePrefetch'
 
 const mainLinks = [
   { to: '/app/my-learning', label: 'My Learning', icon: LayoutDashboard },
@@ -19,13 +19,13 @@ export default function StudentLayout() {
   const location = useLocation()
   const { user, loading, authError, reload } = useAuth()
   const close = () => setOpen(false)
-  const warmRoute = (path: string) => () => preloadStudentRoute(path)
+  const warmRoute = (path: string) => () => { preloadStudentRoute(path); if(user?.id)preloadStudentRouteData(path,user.id) }
   useEffect(()=>{window.scrollTo({top:0,behavior:'auto'})},[location.pathname])
   useEffect(()=>{
     const timer=window.setTimeout(()=>{
-      preloadStudentRoute('/app/my-learning')
-      preloadStudentRoute('/app/roadmaps')
-      preloadStudentRoute('/app/study-planner')
+      warmRoute('/app/my-learning')()
+      warmRoute('/app/roadmaps')()
+      warmRoute('/app/study-planner')()
     },1200)
     return ()=>window.clearTimeout(timer)
   },[])
