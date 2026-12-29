@@ -1,7 +1,9 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { Check, Copy, ExternalLink, Mail, MapPin } from 'lucide-react'
 import { BackendNotice, EmptyState, PageTitle } from '../components/Common'
 import { apiRequest } from '../lib/api'
+import { useApiQuery } from '../lib/useApiQuery'
+import { useAuth } from '../lib/authContext'
 import { buildGmailComposeUrl, buildProfessionalOutreachMessage, isValidOutreachEmail } from '../lib/referralEmail'
 
 type ResearchLead={
@@ -14,42 +16,32 @@ type ResearchLead={
   publicEmailSourceUrl:string
 }
 export default function EmployeeReferralsPage(){
+  const {user}=useAuth()
   const [filters,setFilters]=useState({employeeName:'',companyName:''})
   const [jobRole,setJobRole]=useState('')
   const [researchPage,setResearchPage]=useState(1)
-  const [researchLeads,setResearchLeads]=useState<ResearchLead[]>([])
-  const [researchPages,setResearchPages]=useState(1)
-  const [researchTotal,setResearchTotal]=useState(0)
-  const [researchLoadedKey,setResearchLoadedKey]=useState('')
-  const [researchError,setResearchError]=useState<{key:string;message:string}|null>(null)
-  const [researchRefresh,setResearchRefresh]=useState(0)
   const [copiedEmail,setCopiedEmail]=useState('')
   const [copyError,setCopyError]=useState('')
 
   const researchParams=new URLSearchParams({page:String(researchPage),limit:'12'})
   if(filters.employeeName.trim())researchParams.set('name',filters.employeeName.trim())
   if(filters.companyName.trim())researchParams.set('company',filters.companyName.trim())
-  const researchRequestKey=`${researchParams.toString()}&_refresh=${researchRefresh}`
-  const researchLoading=researchLoadedKey!==researchRequestKey
-  const researchErrorMessage=researchLoadedKey===researchRequestKey&&researchError?.key===researchRequestKey?researchError.message:''
+  const researchRequestKey=researchParams.toString()
+  const researchQuery=useApiQuery<{leads:ResearchLead[];pages:number;total:number}>(
+    `student:${user?.id??'unknown'}:employee-leads:${researchRequestKey}`,
+    async()=>{
+      const result=await apiRequest<ResearchLead[]>(`/employee-leads?${researchRequestKey}`)
+      return {leads:result.data,pages:result.meta?.pages??1,total:result.meta?.total??0}
+    },
+    {enabled:Boolean(user?.id),staleTimeMs:3*60_000},
+  )
+  const researchLeads=researchQuery.data?.leads??[]
+  const researchPages=researchQuery.data?.pages??1
+  const researchTotal=researchQuery.data?.total??0
+  const researchLoading=researchQuery.isLoading
+  const researchErrorMessage=researchQuery.error?.message??''
   const hasActiveFilters=Boolean(filters.employeeName.trim()||filters.companyName.trim())
   const visibleResearchLeads=researchLeads.filter((lead)=>isValidOutreachEmail(lead.publicEmail))
-
-  useEffect(()=>{
-    const controller=new AbortController()
-    void apiRequest<ResearchLead[]>(`/employee-leads?${researchRequestKey}`,{signal:controller.signal})
-      .then(({data,meta})=>{setResearchLeads(data);setResearchPages(meta?.pages??1);setResearchTotal(meta?.total??0)})
-      .catch((failure:unknown)=>{
-        if(!controller.signal.aborted){
-          setResearchError({key:researchRequestKey,message:failure instanceof Error?failure.message:'Public research profiles could not be loaded.'})
-          setResearchLeads([])
-          setResearchPages(1)
-          setResearchTotal(0)
-        }
-      })
-      .finally(()=>{if(!controller.signal.aborted)setResearchLoadedKey(researchRequestKey)})
-    return ()=>controller.abort()
-  },[researchRequestKey])
 
   const updateFilter=(key:'employeeName'|'companyName',value:string)=>{
     setFilters((current)=>({...current,[key]:value}))
@@ -88,7 +80,7 @@ export default function EmployeeReferralsPage(){
       {researchErrorMessage&&<BackendNotice>{researchErrorMessage}</BackendNotice>}
       {copyError&&<BackendNotice>{copyError}</BackendNotice>}
       {researchLoading?<div className="referral-loading" role="status">Loading public profiles…</div>:visibleResearchLeads.length===0?
-        <EmptyState title={researchErrorMessage?'Public profiles unavailable':hasActiveFilters?'No matching public profiles':'No public research profiles available'} description={researchErrorMessage?'The public profile directory could not be reached. Try again when the service is available.':'Only profiles with a valid public email, public source information and student-directory visibility are shown.'} action={researchErrorMessage?<button className="button button-outline" onClick={()=>setResearchRefresh((value)=>value+1)}>Try again</button>:undefined}/>:
+        <EmptyState title={researchErrorMessage?'Public profiles unavailable':hasActiveFilters?'No matching public profiles':'No public research profiles available'} description={researchErrorMessage?'The public profile directory could not be reached. Try again when the service is available.':'Only profiles with a valid public email, public source information and student-directory visibility are shown.'} action={researchErrorMessage?<button className="button button-outline" onClick={()=>void researchQuery.refetch().catch(()=>undefined)}>Try again</button>:undefined}/>:
         <div className="referral-grid research-grid">{visibleResearchLeads.map((lead)=>{
           return <article className="referral-card research-card" key={lead.id}>
             <div className="referral-card-header"><span className="referral-avatar" aria-hidden="true">{lead.name.split(/\s+/).slice(0,2).map((part)=>part[0]).join('').toUpperCase()}</span><div><h3>{lead.name}</h3><span className="research-profile-label">Public Research Profile</span></div></div>
