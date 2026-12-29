@@ -199,6 +199,10 @@ describe('KALIKE API',()=>{
     expect(careerResponse.body.data.entries[0].topic.canonicalId).toBe('javascript')
     expect(skillResponse.body.data.entries[0].topic.canonicalId).toBe('javascript')
     expect(skillResponse.body.data.entries[0].topic.resources[0].url).toBe(documentation.url)
+    const learningResources=skillResponse.body.data.entries[0].topic.resources as Array<{kind:string;url:string;label:string}>
+    expect(learningResources.filter((resource)=>resource.kind==='youtube')).toHaveLength(1)
+    expect(learningResources.find((resource)=>resource.kind==='youtube')?.url).toMatch(/^https:\/\/www\\.youtube\\.com\\/watch\\?v=/)
+    expect(learningResources.some((resource)=>resource.url.includes('youtube.com/results')||resource.url.includes('google.com/search'))).toBe(false)
     await agent.put('/api/v1/progress/topics/javascript').send({status:'completed'}).expect(200)
     const careerProgress=await agent.get('/api/v1/progress/roadmaps/frontend-developer').expect(200)
     const skillProgress=await agent.get('/api/v1/progress/roadmaps/javascript').expect(200)

@@ -59,9 +59,58 @@ function makeGraph(roadmap:RoadmapData,refs:string[],topicMap:Record<string,Topi
   return {nodes,edges}
 }
 
+function getYouTubeEmbedUrl(rawUrl:string):string|null{
+  try{
+    const url=new URL(rawUrl)
+    const host=url.hostname.toLowerCase()
+    const id=host==='youtu.be'?url.pathname.split('/').filter(Boolean)[0]:url.searchParams.get('v')??url.pathname.match(/\/embed\/([^/]+)/)?.[1]
+    if(!id||!/^[a-zA-Z0-9_-]{11}$/.test(id))return null
+    return \`https://www.youtube-nocookie.com/embed/\${id}?autoplay=1&rel=0\`
+  }catch{return null}
+}
+
 function TopicPanel({topic,close,status,onStatus,saving,error}:{topic:Topic;close:()=>void;status:ProgressStatus;onStatus:(status:ProgressStatus)=>void;saving:boolean;error:string}){
-  const sections=[['Official documentation',topic.docs],['Relevant YouTube lessons',topic.videos],['Tutorial websites',topic.tutorials]] as const
-  return <aside className="topic-panel" aria-label={`${topic.title} details`}><div className="topic-panel-head"><div><span className="eyebrow">TOPIC DETAILS</span><h2>{topic.title}</h2></div><button className="icon-button" onClick={close} aria-label="Close topic details"><PanelRightClose size={19}/></button></div><p className="topic-intro">{topic.description}</p><label className="field status-select"><span>Your progress</span><select disabled={saving} value={status} onChange={(event)=>onStatus(event.target.value as ProgressStatus)} aria-label={`${topic.title} progress status`}>{progressOptions.map((option)=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>{saving&&<p className="field-hint">Saving your status…</p>}{error&&<BackendNotice>{error}</BackendNotice>}<div className="topic-detail-block"><h3>What you’ll learn</h3><p>{topic.learn}</p></div><div className="topic-detail-block"><h3>Why it matters</h3><p>{topic.why}</p></div><div className="topic-detail-block"><h3>Prerequisites</h3>{topic.prerequisites.length?<ul>{topic.prerequisites.map((item)=><li key={item}>{item}</li>)}</ul>:<p>No prerequisite topics listed.</p>}</div>{sections.map(([title,links])=><div className="topic-detail-block" key={title}><h3>{title}</h3>{links.length?<ul className="resource-links">{links.map((link)=><li key={link.url}><a href={link.url} target="_blank" rel="noreferrer">{link.label} <ArrowUpRight size={13}/></a></li>)}</ul>:<p>No resources listed.</p>}</div>)}<div className="topic-detail-block"><h3>Practical coding exercise</h3><p>{topic.exercise}</p></div><div className="topic-detail-block"><h3>Project recommendation</h3><p>{topic.project}</p></div></aside>
+  const [videoStarted,setVideoStarted]=useState(false)
+  useEffect(()=>setVideoStarted(false),[topic.id])
+  const recommendedVideo=topic.videos[0]
+  const embedUrl=recommendedVideo?getYouTubeEmbedUrl(recommendedVideo.url):null
+  const docs=topic.docs.slice(0,2)
+  const practice=topic.tutorials.slice(0,2)
+  return <aside className="topic-panel" aria-label={\`\${topic.title} learning guide\`}>
+    <div className="topic-panel-head">
+      <div><span className="eyebrow">YOUR LEARNING GUIDE</span><h2>{topic.title}</h2></div>
+      <button className="icon-button" onClick={close} aria-label="Close topic details"><PanelRightClose size={19}/></button>
+    </div>
+    <p className="topic-intro">{topic.description}</p>
+    <label className="field status-select"><span>Your progress</span><select disabled={saving} value={status} onChange={(event)=>onStatus(event.target.value as ProgressStatus)} aria-label={\`\${topic.title} progress status\`}>{progressOptions.map((option)=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+    {saving&&<p className="field-hint">Saving your status…</p>}{error&&<BackendNotice>{error}</BackendNotice>}
+    <div className="learning-guide-heading"><div><span className="eyebrow">FOLLOW THESE STEPS IN ORDER</span><h3>Learn this topic</h3></div><span className="learning-guide-time">Watch · Read · Practice · Build</span></div>
+    <div className="learning-step">
+      <div className="learning-step-title"><span className="learning-step-number">1</span><div><b>Watch the recommended lesson</b><small>Start with one hand-picked video. No search results or guesswork.</small></div></div>
+      {recommendedVideo?<div className="recommended-video">
+        <span className="recommended-video-label">RECOMMENDED VIDEO</span>
+        <h4>{recommendedVideo.label}</h4>
+        {embedUrl&&videoStarted?<div className="recommended-video-player"><iframe src={embedUrl} title={recommendedVideo.label} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/></div>:<button type="button" className="recommended-video-play" disabled={!embedUrl} onClick={()=>setVideoStarted(true)}><span><i className="play-triangle" aria-hidden="true"/></span><b>{embedUrl?'Play this lesson':'Open lesson on YouTube'}</b></button>}
+        <a className="learning-external-link" href={recommendedVideo.url} target="_blank" rel="noreferrer">Open video on YouTube <ArrowUpRight size={13}/></a>
+      </div>:<p className="learning-step-empty">A video lesson is being selected for this topic.</p>}
+    </div>
+    <div className="learning-step">
+      <div className="learning-step-title"><span className="learning-step-number">2</span><div><b>Read the official documentation</b><small>Use the original docs as your reference while learning.</small></div></div>
+      {docs.length?<ul className="learning-resource-list">{docs.map((link)=><li key={link.url}><a href={link.url} target="_blank" rel="noreferrer">{link.label}<ArrowUpRight size={13}/></a></li>)}</ul>:<p className="learning-step-empty">Documentation will be added for this topic.</p>}
+    </div>
+    <div className="learning-step">
+      <div className="learning-step-title"><span className="learning-step-number">3</span><div><b>Practice with a guided tutorial</b><small>Follow a hands-on lesson instead of searching for an exercise.</small></div></div>
+      {practice.length?<ul className="learning-resource-list">{practice.map((link)=><li key={link.url}><a href={link.url} target="_blank" rel="noreferrer">{link.label}<ArrowUpRight size={13}/></a></li>)}</ul>:<p className="learning-step-empty">A guided practice resource will be added for this topic.</p>}
+    </div>
+    <div className="learning-step learning-step-build">
+      <div className="learning-step-title"><span className="learning-step-number">4</span><div><b>Apply what you learned</b><small>Finish the exercise, then build the mini-project.</small></div></div>
+      <div className="topic-detail-block"><h3>Practical exercise</h3><p>{topic.exercise}</p></div>
+      <div className="topic-detail-block"><h3>Project recommendation</h3><p>{topic.project}</p></div>
+    </div>
+    <div className="topic-detail-block"><h3>What you’ll learn</h3><p>{topic.learn}</p></div>
+    <div className="topic-detail-block"><h3>Why it matters</h3><p>{topic.why}</p></div>
+    <div className="topic-detail-block"><h3>Prerequisites</h3>{topic.prerequisites.length?<ul>{topic.prerequisites.map((item)=><li key={item}>{item}</li>)}</ul>:<p>No prerequisite topics listed. You can start here.</p>}</div>
+  </aside>
 }
 
 export default function RoadmapDetailPage(){

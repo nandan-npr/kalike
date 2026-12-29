@@ -7,6 +7,7 @@ import { LearningResource } from '../models/LearningResource.js'
 import { CareerRoadmap, SkillRoadmap } from '../models/Roadmap.js'
 import { RoadmapTopic } from '../models/RoadmapTopic.js'
 import { findRoadmap, roadmapModel } from '../services/roadmaps.js'
+import { getCuratedTopicResources } from '../services/curatedLearningResources.js'
 
 const router=Router()
 const pagingSchema=z.object({page:z.coerce.number().int().min(1).default(1),limit:z.coerce.number().int().min(1).max(100).default(50),kind:z.enum(['career','skill']).optional(),category:z.string().max(80).optional(),search:z.string().max(120).optional()})
@@ -51,7 +52,7 @@ router.get('/:slug',asyncRoute(async(req,res)=>{
   const payload=roadmap.topicRefs.map((ref)=>{
     if(ref.kind==='roadmap'){const branch=branchBySlug.get(ref.canonicalId);return {kind:'roadmap',slug:ref.canonicalId,order:ref.order,title:branch?.roadmap.title??ref.canonicalId,description:branch?.roadmap.description??'',category:branch?.roadmap.category??'',roadmapKind:branch?.kind??'career'}}
     const topic=byId.get(ref.canonicalId)
-    return {kind:'topic',canonicalId:ref.canonicalId,order:ref.order,topic:topic?{...topic,prerequisites:topic.prerequisiteIds.map((id)=>prerequisiteTitles.get(id)??id),resources:byTopic.get(ref.canonicalId)??[]}:null}
+    return {kind:'topic',canonicalId:ref.canonicalId,order:ref.order,topic:topic?{...topic,prerequisites:topic.prerequisiteIds.map((id)=>prerequisiteTitles.get(id)??id),resources:getCuratedTopicResources(ref.canonicalId,byTopic.get(ref.canonicalId)??[])}:null}
   })
   res.json({data:{slug:roadmap.slug,title:roadmap.title,description:roadmap.description,category:roadmap.category,kind,topicCount:roadmap.topicCount,entries:payload,connections}})
 }))
@@ -60,7 +61,8 @@ router.get('/topics/:canonicalId',asyncRoute(async(req,res)=>{
   const canonicalId=routeParam(req.params.canonicalId,'Topic ID')
   const topic=await RoadmapTopic.findOne({canonicalId}).lean()
   if(!topic)throw new HttpError(404,'TOPIC_NOT_FOUND','This learning topic is not available.')
-  const resources=await LearningResource.find({canonicalTopicId:topic.canonicalId,active:true}).sort({kind:1,label:1}).lean()
+  const storedResources=await LearningResource.find({canonicalTopicId:topic.canonicalId,active:true}).sort({kind:1,label:1}).lean()
+  const resources=getCuratedTopicResources(topic.canonicalId,storedResources)
   res.json({data:{...topic,resources}})
 }))
 

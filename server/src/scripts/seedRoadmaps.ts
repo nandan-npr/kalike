@@ -6,6 +6,7 @@ import { LearningResource } from '../models/LearningResource.js'
 import { CareerRoadmap, SkillRoadmap } from '../models/Roadmap.js'
 import { RoadmapConnection } from '../models/RoadmapConnection.js'
 import { RoadmapTopic } from '../models/RoadmapTopic.js'
+import { getCuratedTopicResources } from '../services/curatedLearningResources.js'
 
 type CatalogTopic={id:string;title:string;description:string;learn:string;why:string;prerequisites:string[];docs:{label:string;url:string}[];videos:{label:string;url:string}[];tutorials:{label:string;url:string}[];exercise:string;project:string}
 type CatalogRoadmap={id:string;title:string;description:string;category:string;kind:'career'|'skill';topics:string[]}
@@ -14,7 +15,9 @@ async function run(){
   const source=await import(pathToFileURL(resolve(process.cwd(),'..','src','data','catalog.ts')).href) as {topics:Record<string,CatalogTopic>;roadmaps:CatalogRoadmap[]}
   const topicIds=new Map<string,mongoose.Types.ObjectId>()
   for(const item of Object.values(source.topics)){
-    const resourceSpecs=[...item.docs.map((resource)=>({...resource,kind:'documentation' as const})),...item.videos.map((resource)=>({...resource,kind:'youtube' as const})),...item.tutorials.map((resource)=>({...resource,kind:'tutorial' as const}))]
+    const originalResources=[...item.docs.map((resource)=>({...resource,kind:'documentation' as const})),...item.videos.map((resource)=>({...resource,kind:'youtube' as const})),...item.tutorials.map((resource)=>({...resource,kind:'tutorial' as const}))]
+    const resourceSpecs=getCuratedTopicResources(item.id,originalResources)
+    await LearningResource.updateMany({canonicalTopicId:item.id,url:{$regex:'(youtube.com/results|google.com/search)',$options:'i'}},{$set:{active:false}})
     const resourceIds=[]
     for(const resource of resourceSpecs){
       const saved=await LearningResource.findOneAndUpdate({canonicalTopicId:item.id,url:resource.url},{$set:{kind:resource.kind,label:resource.label,active:true}},{upsert:true,returnDocument:'after',setDefaultsOnInsert:true})
