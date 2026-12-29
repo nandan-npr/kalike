@@ -148,6 +148,6 @@ export default function StudentLearningPage(){
       </section>
       <div className="learning-dashboard-footer"><span><Target size={15}/> Small, consistent progress adds up.</span><button className="learning-refresh" onClick={()=>void overviewQuery.refetch().catch(()=>undefined)} disabled={loading}><RefreshCw size={14}/> Refresh progress</button></div>
     </>}
-    {!loading&&error&&!overview&&<div className="learning-empty-card"><div><h3>We couldn't load your learning dashboard.</h3><p>Your saved progress is safe. Try loading the overview again.</p></div><button className="button button-primary button-small" onClick={()=>setRefresh((value)=>value+1)}>Try again</button></div>}
+    {!loading&&error&&!overview&&<div className="learning-empty-card"><div><h3>We couldn't load your learning dashboard.</h3><p>Your saved progress is safe. Try loading the overview again.</p></div><button className="button button-primary button-small" onClick={()=>void overviewQuery.refetch().catch(()=>undefined)}>Try again</button></div>}
   </div>
 }
