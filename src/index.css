@@ -970,3 +970,120 @@ html[data-theme='dark'] .account-section-state.is-complete { background:#203a2b;
 html[data-theme='dark'] .account-section-state.is-required { background:#473823; color:#e3c17c; }
 html[data-theme='dark'] .account-section-state.is-optional { background:#393733; color:#c3bbae; }
 html[data-theme='dark'] .optional-pill { background:#393733; color:#c3bbae; }
+
+
+/* Profile preview-first experience and readable type scale */
+.account-profile-actions { display:flex; align-items:flex-end; justify-content:flex-end; gap:18px; width:min(100%,470px); flex:0 1 470px; }
+.account-profile-actions .account-completion { width:min(100%,265px); }
+.account-edit-profile-button { min-width:148px; flex:0 0 auto; }
+.account-profile-loading { min-height:220px; display:flex; align-items:center; justify-content:center; gap:12px; color:#777168; font-size:14px; }
+.account-loading-dot { width:10px; height:10px; border-radius:50%; background:var(--gold); box-shadow:0 0 0 5px rgba(231,164,0,.12); }
+.account-preview-section { margin-top:20px; }
+.account-preview-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:16px; }
+.account-preview-heading h2 { margin:5px 0 4px; color:#302b24; font:800 24px/1.2 Manrope,sans-serif; letter-spacing:-.035em; }
+.account-preview-heading p { margin:0; color:#77736c; font-size:14px; line-height:1.5; }
+.account-preview-private { display:inline-flex; align-items:center; gap:7px; flex:0 0 auto; padding:7px 10px; border:1px solid #e9e5dc; border-radius:30px; background:#fff; color:#766f63; font-size:11px; font-weight:700; }
+.account-preview-private svg { color:#598064; }
+.account-preview-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:stretch; }
+.account-preview-card { min-width:0; padding:21px 22px; border:1px solid var(--line); border-radius:13px; background:#fff; box-shadow:0 5px 18px rgba(52,39,24,.03); }
+.account-preview-about { grid-column:1/-1; }
+.account-preview-card-heading { display:flex; align-items:center; gap:10px; margin-bottom:15px; }
+.account-preview-card-heading h3 { margin:0; color:#39332a; font:750 16px/1.3 Manrope,sans-serif; letter-spacing:-.02em; }
+.account-preview-icon { width:36px; height:36px; display:grid; place-items:center; flex:0 0 auto; border:1px solid #f0e6d7; border-radius:10px; background:#fff8ea; color:var(--red); }
+.account-preview-body { margin:0; color:#55534f; font-size:15px; line-height:1.75; white-space:pre-line; overflow-wrap:anywhere; }
+.account-preview-detail-list { display:grid; gap:14px; }
+.account-preview-detail-list > div { display:flex; align-items:flex-start; gap:11px; min-width:0; color:#9b7c4a; }
+.account-preview-detail-list > div > svg { flex:0 0 auto; margin-top:3px; }
+.account-preview-detail-list span { display:grid; gap:3px; min-width:0; }
+.account-preview-detail-list small { color:#8a8379; font-size:11px; font-weight:600; }
+.account-preview-detail-list b { color:#393631; font-size:14px; font-weight:650; overflow-wrap:anywhere; }
+.account-preview-education { display:grid; gap:5px; }
+.account-preview-education > b { color:#38332c; font-size:17px; font-weight:750; }
+.account-preview-education > span { color:#766e64; font-size:14px; }
+.account-preview-education p { margin:5px 0 0; color:#45413a; font-size:14px; font-weight:650; }
+.account-preview-education small { color:#8d867d; font-size:11px; }
+.account-preview-skill-list { display:flex; align-items:flex-start; flex-wrap:wrap; gap:8px; }
+.account-preview-skill-list span { display:inline-flex; align-items:center; min-height:32px; padding:6px 11px; border:1px solid #eee4d4; border-radius:8px; background:#fffaf1; color:#5c5140; font-size:12px; font-weight:650; }
+.account-preview-empty { display:grid; justify-items:start; gap:9px; color:#888176; font-size:13px; line-height:1.5; }
+.account-preview-add { display:inline-flex; align-items:center; gap:6px; padding:0; border:0; background:transparent; color:var(--red); font-size:12px; font-weight:750; cursor:pointer; }
+.account-preview-add:hover { text-decoration:underline; text-underline-offset:3px; }
+.account-preview-optional { margin-left:auto; padding:4px 7px; border-radius:20px; background:#f3f0ea; color:#837b70; font-size:9px; font-weight:800; }
+.account-preview-resume { display:flex; align-items:center; gap:11px; min-width:0; color:var(--red); }
+.account-preview-resume > span { display:grid; gap:4px; flex:1; min-width:0; }
+.account-preview-resume b { overflow-wrap:anywhere; color:#3b352d; font-size:13px; }
+.account-preview-resume small { color:#898277; font-size:10px; }
+.account-requirement-note { align-items:center; font-size:12px; line-height:1.55; }
+.account-requirement-note button { display:inline-flex; align-items:center; gap:5px; flex:0 0 auto; margin-left:auto; padding:6px 0 6px 12px; border:0; background:transparent; color:var(--red); font-size:12px; font-weight:800; cursor:pointer; }
+.account-edit-toolbar { display:flex; align-items:center; justify-content:space-between; gap:20px; margin:18px 0 14px; padding:17px 19px; border:1px solid var(--line); border-radius:12px; background:#fff; }
+.account-edit-toolbar h2 { margin:5px 0 4px; color:#302b24; font:800 21px/1.2 Manrope,sans-serif; letter-spacing:-.03em; }
+.account-edit-toolbar p { margin:0; color:#7d766c; font-size:13px; line-height:1.5; }
+.account-edit-toolbar .button { flex:0 0 auto; }
+.account-profile-name h2 { font-size:24px; }
+.account-profile-name p { font-size:14px; }
+.account-profile-name small { font-size:12px; }
+.account-eyebrow { font-size:10px; }
+.account-completion-top { font-size:13px; }
+.account-completion p { font-size:11px; }
+.account-next-step { font-size:12px; }
+.account-tabs-title span { font-size:10px; }
+.account-tabs-title small { font-size:10px; }
+.account-tabs-advanced > button { min-height:63px; gap:10px; padding:9px; }
+.account-tab-icon { width:34px; height:34px; }
+.account-tabs-advanced > button { grid-template-columns:35px minmax(0,1fr) 19px; }
+.account-tab-copy b { font-size:13px; }
+.account-tab-copy small { font-size:10px; }
+.account-tab-status.is-optional { font-size:9px; }
+.account-tabs-foot { font-size:10px; }
+.account-panel-advanced { padding:26px; }
+.account-section-step { font-size:10px; }
+.account-section-heading h2 { font-size:23px; }
+.account-section-heading p { font-size:13px; }
+.account-section-state { padding:6px 10px; font-size:10px; }
+.account-form-advanced { gap:18px; }
+.account-form-intro h3 { font-size:17px; }
+.account-form-intro p { font-size:13px; }
+.account-form-advanced .field { gap:8px; margin:0; font-size:13px; }
+.required-mark,.optional-mark { font-size:10px; }
+.account-form-advanced .field input,.account-form-advanced .field textarea,.account-form-advanced .field select { min-height:48px; padding:12px 13px; font-size:14px; line-height:1.5; }
+.account-form-advanced .field textarea { min-height:130px; }
+.account-form-advanced .field-hint { font-size:11px; }
+.account-form-advanced .field-error { font-size:11px; }
+.account-save-row .button { min-width:145px; min-height:45px; font-size:14px; }
+.account-skills-tip,.account-resume-privacy { font-size:12px; }
+.account-resume-privacy small { font-size:10px; }
+.account-resume-privacy b { font-size:12px; }
+.optional-pill { font-size:9px; }
+.resume-drop-advanced b { font-size:15px; }
+.resume-drop-advanced span { font-size:12px; }
+.account-panel-advanced .resume-file b { font-size:13px; }
+.account-panel-advanced .resume-file small { font-size:11px; }
+@media(max-width:760px) {
+ .account-profile-actions { align-items:stretch; flex-direction:column; width:100%; gap:12px; }
+ .account-profile-actions .account-completion { width:100%; }
+ .account-edit-profile-button { width:100%; }
+ .account-preview-heading { align-items:flex-start; flex-direction:column; }
+ .account-preview-grid { grid-template-columns:1fr; gap:11px; }
+ .account-preview-about { grid-column:auto; }
+ .account-preview-card { padding:17px; }
+ .account-preview-heading h2 { font-size:21px; }
+ .account-preview-heading p { font-size:13px; }
+ .account-preview-card-heading h3 { font-size:15px; }
+ .account-preview-body { font-size:14px; }
+ .account-preview-detail-list b { font-size:13px; }
+ .account-edit-toolbar { align-items:flex-start; flex-direction:column; padding:15px; }
+ .account-edit-toolbar h2 { font-size:19px; }
+ .account-edit-toolbar p { font-size:12px; }
+ .account-tabs-advanced > button { grid-template-columns:34px minmax(0,1fr) 19px; min-height:60px; }
+ .account-tab-copy b { font-size:12px; }
+ .account-tab-copy small { font-size:9px; }
+ .account-panel-advanced { padding:17px; }
+ .account-form-advanced .field { font-size:12px; }
+ .account-form-advanced .field input,.account-form-advanced .field textarea,.account-form-advanced .field select { font-size:14px; }
+ .account-requirement-note { align-items:flex-start; }
+ .account-requirement-note button { margin-left:0; }
+}
+html[data-theme='dark'] .account-preview-card,html[data-theme='dark'] .account-preview-private,html[data-theme='dark'] .account-edit-toolbar { background:#2a2926; border-color:#3a3834; }
+html[data-theme='dark'] .account-preview-heading h2,html[data-theme='dark'] .account-preview-card-heading h3,html[data-theme='dark'] .account-preview-education > b,html[data-theme='dark'] .account-preview-education p,html[data-theme='dark'] .account-preview-detail-list b,html[data-theme='dark'] .account-preview-resume b,html[data-theme='dark'] .account-edit-toolbar h2 { color:#f2ede4; }
+html[data-theme='dark'] .account-preview-heading p,html[data-theme='dark'] .account-preview-body,html[data-theme='dark'] .account-preview-education > span,html[data-theme='dark'] .account-preview-education small,html[data-theme='dark'] .account-preview-empty,html[data-theme='dark'] .account-edit-toolbar p { color:#aaa79f; }
+html[data-theme='dark'] .account-preview-icon,html[data-theme='dark'] .account-preview-skill-list span { background:#302b20; border-color:#51462d; color:#e3c17c; }
+html[data-theme='dark'] .account-preview-optional { background:#393733; color:#c3bbae; }
