@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Award, BookOpen, CalendarDays, CheckCircle2, Flame, GraduationCap, Layers3, Play, RefreshCw, Sparkles, Target, Trophy } from 'lucide-react'
 import { BackendNotice, PageTitle, ProgressBadge } from '../components/Common'
 import { apiRequest } from '../lib/api'
+import { useApiQuery } from '../lib/useApiQuery'
 import { useAuth } from '../lib/authContext'
 
 type Overview={
@@ -70,19 +71,14 @@ function percent(value:number,goal:number){return Math.min(100,Math.round(value/
 
 export default function StudentLearningPage(){
   const {user}=useAuth()
-  const [overview,setOverview]=useState<Overview|null>(null)
-  const [loading,setLoading]=useState(true)
-  const [error,setError]=useState('')
-  const [refresh,setRefresh]=useState(0)
-  useEffect(()=>{
-    const controller=new AbortController()
-    setLoading(true)
-    setError('')
-    void apiRequest<Overview>('/progress/overview',{signal:controller.signal}).then(({data})=>setOverview(data)).catch((failure:unknown)=>{
-      if(!controller.signal.aborted){setError(failure instanceof Error?failure.message:'Your learning overview could not be loaded.');setOverview(null)}
-    }).finally(()=>{if(!controller.signal.aborted)setLoading(false)})
-    return ()=>controller.abort()
-  },[refresh])
+  const overviewQuery=useApiQuery<Overview>(
+    `student:${user?.id??'unknown'}:progress-overview`,
+    async()=> (await apiRequest<Overview>('/progress/overview')).data,
+    {enabled:Boolean(user?.id),staleTimeMs:20_000},
+  )
+  const overview=overviewQuery.data??null
+  const loading=overviewQuery.isLoading
+  const error=overviewQuery.error?.message??''
   const streak=useMemo(()=>overview?getStreak(overview.activityDays):0,[overview])
   const weekly=useMemo(()=>overview?getWeeklyDays(overview.activityDays):[],[overview])
   const activeDays=weekly.filter((day)=>day.count>0).length
@@ -150,7 +146,7 @@ export default function StudentLearningPage(){
           </div>)}</div>:<div className="learning-recent-empty"><Target size={22}/><p>Your learning activity will appear here as you update topics.</p></div>}
         </article>
       </section>
-      <div className="learning-dashboard-footer"><span><Target size={15}/> Small, consistent progress adds up.</span><button className="learning-refresh" onClick={()=>setRefresh((value)=>value+1)} disabled={loading}><RefreshCw size={14}/> Refresh progress</button></div>
+      <div className="learning-dashboard-footer"><span><Target size={15}/> Small, consistent progress adds up.</span><button className="learning-refresh" onClick={()=>void overviewQuery.refetch().catch(()=>undefined)} disabled={loading}><RefreshCw size={14}/> Refresh progress</button></div>
     </>}
     {!loading&&error&&!overview&&<div className="learning-empty-card"><div><h3>We couldn't load your learning dashboard.</h3><p>Your saved progress is safe. Try loading the overview again.</p></div><button className="button button-primary button-small" onClick={()=>setRefresh((value)=>value+1)}>Try again</button></div>}
   </div>
