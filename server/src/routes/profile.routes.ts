@@ -6,7 +6,7 @@ import { StudentProfile } from '../models/StudentProfile.js'
 import { User } from '../models/User.js'
 
 const router=Router()
-const mobileSchema=z.string().trim().regex(/^[+]?([0-9][\\s-]?){8,14}[0-9]$/,'Enter a valid mobile number.')
+const mobileSchema=z.string().trim().regex(/^[+]?([0-9][\s-]?){8,14}[0-9]$/,'Enter a valid mobile number.')
 const educationSchema=z.object({
   school:z.string().trim().min(2).max(180),
   degree:z.string().trim().min(2).max(140),
