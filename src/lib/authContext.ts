@@ -10,6 +10,7 @@ export type AuthState = {
   login: (email: string, password: string, audience?: 'student' | 'admin') => Promise<AuthUser>
   register: (form: FormData) => Promise<AuthUser>
   logout: () => Promise<void>
+  logoutAll: () => Promise<void>
   reload: () => Promise<AuthUser | null>
 }
 export const AuthContext = createContext<AuthState | null>(null)

@@ -70,6 +70,36 @@ router.post('/logout',requireAuth,asyncRoute(async(req,res)=>{
   res.json({data:{loggedOut:true}})
 }))
 
+router.get('/sessions',requireAuth,asyncRoute(async(req,res)=>{
+  const sessions=await AuthSession.find({userId:req.auth!.userId,expiresAt:{$gt:new Date()}})
+    .select('_id createdAt lastUsedAt expiresAt')
+    .sort({lastUsedAt:-1})
+    .lean()
+  res.json({data:{sessions:sessions.map((session)=>({
+    id:session._id.toString(),
+    createdAt:session.createdAt,
+    lastUsedAt:session.lastUsedAt,
+    expiresAt:session.expiresAt,
+    isCurrent:session._id.toString()===req.auth!.sessionId.toString(),
+  }))}})
+}))
+
+router.delete('/sessions/:sessionId',requireAuth,asyncRoute(async(req,res)=>{
+  const rawSessionId=req.params.sessionId
+  const sessionId=Array.isArray(rawSessionId)?rawSessionId[0]:rawSessionId
+  if(typeof sessionId!=='string'||!/^[a-f0-9]{24}$/i.test(sessionId))throw new HttpError(400,'SESSION_ID_INVALID','Session ID is invalid.')
+  if(sessionId===req.auth!.sessionId.toString())throw new HttpError(400,'CURRENT_SESSION_PROTECTED','Use Sign out on this device to end your current session.')
+  const removed=await AuthSession.findOneAndDelete({_id:sessionId,userId:req.auth!.userId,expiresAt:{$gt:new Date()}})
+  if(!removed)throw new HttpError(404,'SESSION_NOT_FOUND','That active session could not be found.')
+  res.json({data:{revoked:true}})
+}))
+
+router.post('/logout-all',requireAuth,asyncRoute(async(req,res)=>{
+  await AuthSession.deleteMany({userId:req.auth!.userId})
+  clearSessionCookies(res)
+  res.json({data:{loggedOut:true,allSessionsEnded:true}})
+}))
+
 router.get('/me',requireAuth,asyncRoute(async(req,res)=>{
   const user=await User.findById(req.auth!.userId).lean()
   if(!user||user.disabled)throw new HttpError(401,'SESSION_INVALID','Please sign in again.')

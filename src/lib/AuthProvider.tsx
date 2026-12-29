@@ -52,6 +52,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw error
     }
   }, [])
-  const value = useMemo(() => ({ user, loading, serverAvailable, authError, login, register, logout, reload }), [user, loading, serverAvailable, authError, login, register, logout, reload])
+  const logoutAll = useCallback(async () => {
+    await api('/auth/logout-all', { method: 'POST' })
+    setUser(null); setLoading(false); setAuthError(null)
+  }, [])
+
+  const value = useMemo(() => ({ user, loading, serverAvailable, authError, login, register, logout, logoutAll, reload }), [user, loading, serverAvailable, authError, login, register, logout, logoutAll, reload])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

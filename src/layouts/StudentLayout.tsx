@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, BriefcaseBusiness, ContactRound, GraduationCap, LayoutDashboard, LogOut, Menu, Settings, Timer, UserRound, UsersRound, X } from 'lucide-react'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { BookOpen, BriefcaseBusiness, ContactRound, LayoutDashboard, Menu, Settings, Timer, UserRound, UsersRound, X } from 'lucide-react'
 import { BackendNotice, Brand } from '../components/Common'
 import { useAuth } from '../lib/authContext'
 
@@ -15,18 +15,9 @@ const mainLinks = [
 
 export default function StudentLayout() {
   const [open, setOpen] = useState(false)
-  const [logoutMessage, setLogoutMessage] = useState('')
-  const [loggingOut, setLoggingOut] = useState(false)
   const location = useLocation()
-  const navigate = useNavigate()
-  const { user, loading, authError, reload, logout } = useAuth()
+  const { user, loading, authError, reload } = useAuth()
   const close = () => setOpen(false)
-  const signOut = async () => {
-    setLoggingOut(true); setLogoutMessage('')
-    try { await logout(); navigate('/signin', { replace: true }) }
-    catch (error) { setLogoutMessage(error instanceof Error ? error.message : 'Sign out failed. Please try again.') }
-    finally { setLoggingOut(false) }
-  }
   useEffect(()=>{window.scrollTo({top:0,behavior:'smooth'})},[location.pathname])
   if (loading) return <div className="loading-page" role="status">Restoring your session…</div>
   if (authError) return <main className="not-found inside-workspace"><h1>We couldn’t restore your session.</h1><BackendNotice>{authError}</BackendNotice><button className="button button-primary" onClick={() => void reload()}>Try again</button></main>
@@ -45,9 +36,6 @@ export default function StudentLayout() {
         <div className="sidebar-caption">YOUR SPACE</div>
         <NavLink to="/app/account" onClick={close} className={({isActive}) => `sidebar-link ${isActive ? 'active' : ''}`}><UserRound size={19} /><span>My Profile</span></NavLink>
         <NavLink to="/app/settings" onClick={close} className={({isActive}) => `sidebar-link ${isActive ? 'active' : ''}`}><Settings size={19} /><span>Settings</span></NavLink>
-        <div className="sidebar-user"><span className="avatar"><GraduationCap size={18} /></span><div><b>{user.fullName}</b><small>{user.email}</small></div></div>
-        <button className="sidebar-link" disabled={loggingOut} onClick={() => { void signOut() }}><LogOut size={19}/><span>{loggingOut?'Signing out…':'Sign out'}</span></button>
-        {logoutMessage&&<BackendNotice>{logoutMessage}</BackendNotice>}
       </div>
     </aside>
     <nav className="mobile-quick-nav" aria-label="Quick student navigation">
