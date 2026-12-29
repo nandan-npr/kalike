@@ -55,6 +55,11 @@ function ThemeSync() {
   return null
 }
 
+function StudentHomeRedirect() {
+  const defaultWorkspace=usePreferenceStore((store)=>store.defaultWorkspace)
+  return <Navigate to={defaultWorkspace==='roadmaps'?'roadmaps':defaultWorkspace==='study-planner'?'study-planner':'my-learning'} replace />
+}
+
 function NotFound() {
   return <section className="not-found"><span className="eyebrow">404 · Page not found</span><h1>We can’t find that page.</h1><p>Try one of the pages below.</p><div className="button-row"><Link className="button button-primary" to="/">Go home</Link><Link className="button button-outline" to="/app/roadmaps">Explore roadmaps</Link></div></section>
 }
@@ -71,7 +76,7 @@ export default function App() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
     </Route>
     <Route path="/app" element={<StudentLayout />}>
-      <Route index element={<Navigate to="my-learning" replace />} />
+      <Route index element={<StudentHomeRedirect />} />
       <Route path="my-learning" element={<StudentLearningPage />} />
       <Route path="study-planner" element={<StudyPlannerPage />} />
       <Route path="roadmaps" element={<RoadmapsPage />} />
