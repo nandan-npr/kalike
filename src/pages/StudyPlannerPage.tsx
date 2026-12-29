@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, Clock3, Pause, Play, RotateCcw, Target, Timer } from 'lucide-react'
 import { BackendNotice, PageTitle } from '../components/Common'
 import { apiRequest } from '../lib/api'
+import { useApiQuery } from '../lib/useApiQuery'
+import { useAuth } from '../lib/authContext'
 
 type StudyOverview = {
   dailyTargetMinutes: number
@@ -69,10 +71,9 @@ function formatSessionTime(value: string) {
 }
 
 export default function StudyPlannerPage() {
+  const {user}=useAuth()
   const [initialTimer] = useState(() => restoreTimer())
-  const [overview, setOverview] = useState<StudyOverview | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [actionError, setActionError] = useState('')
   const [notice, setNotice] = useState('')
   const [targetSaving, setTargetSaving] = useState(false)
   const [selectedMinutes, setSelectedMinutes] = useState(initialTimer?.selectedMinutes ?? 25)
@@ -82,20 +83,14 @@ export default function StudyPlannerPage() {
   const startedAtRef = useRef(initialTimer?.runningSince ?? 0)
   const elapsedBeforeRef = useRef(initialTimer?.elapsedSeconds ?? 0)
   const savedSessionRef = useRef(false)
-  const [refresh, setRefresh] = useState(0)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    setLoading(true)
-    setError('')
-    void apiRequest<StudyOverview>('/study/overview', { signal: controller.signal })
-      .then(({ data }) => setOverview(data))
-      .catch((failure: unknown) => {
-        if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Your study summary could not be loaded.')
-      })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
-    return () => controller.abort()
-  }, [refresh])
+  const overviewQuery=useApiQuery<StudyOverview>(
+    `student:${user?.id??'unknown'}:study-overview`,
+    async()=> (await apiRequest<StudyOverview>('/study/overview')).data,
+    {enabled:Boolean(user?.id),staleTimeMs:15_000},
+  )
+  const overview=overviewQuery.data??null
+  const loading=overviewQuery.isLoading
+  const error=actionError||overviewQuery.error?.message||''
 
   useEffect(() => {
     if (!isRunning) return
@@ -114,9 +109,9 @@ export default function StudyPlannerPage() {
     try {
       await apiRequest('/study/sessions', { method: 'POST', body: { durationSeconds } })
       setNotice('Well done. Your focus time has been added to today.')
-      setRefresh((value) => value + 1)
+      void overviewQuery.refetch().catch(()=>undefined)
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Your session could not be saved.')
+      setActionError(failure instanceof Error ? failure.message : 'Your session could not be saved.')
     }
   }
 
@@ -138,7 +133,7 @@ export default function StudyPlannerPage() {
     startedAtRef.current = Date.now()
     setIsRunning(true)
     setNotice('')
-    setError('')
+    setActionError('')
     writeTimerSnapshot(selectedMinutes * 60, elapsedBeforeRef.current, startedAtRef.current)
   }
 
@@ -182,12 +177,12 @@ export default function StudyPlannerPage() {
 
   const saveTarget = async (minutes: number) => {
     setTargetSaving(true)
-    setError('')
+    setActionError('')
     try {
       await apiRequest('/study/target', { method: 'PUT', body: { dailyTargetMinutes: minutes } })
-      setOverview((current) => current ? { ...current, dailyTargetMinutes: minutes } : current)
+      overviewQuery.setData((current) => current ? { ...current, dailyTargetMinutes: minutes } : current)
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Your daily goal could not be saved.')
+      setActionError(failure instanceof Error ? failure.message : 'Your daily goal could not be saved.')
     } finally {
       setTargetSaving(false)
     }

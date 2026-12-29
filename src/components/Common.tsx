@@ -46,8 +46,8 @@ export function SectionHeading({ title, description, action }: { title: string; 
   return <div className="section-heading"><div><h2>{title}</h2>{description && <p>{description}</p>}</div>{action}</div>
 }
 
-export function RoadmapCard({ title, description, category, to }: { title: string; description: string; category: string; to: string }) {
-  return <Link className="roadmap-card" to={to}><span className="card-icon"><BookOpen size={21} /></span><span className="card-category">{category}</span><h3>{title}</h3><p>{description}</p><span className="text-link">Open roadmap <ArrowRight size={16} /></span></Link>
+export function RoadmapCard({ title, description, category, to, onIntent }: { title: string; description: string; category: string; to: string; onIntent?: () => void }) {
+  return <Link className="roadmap-card" to={to} onPointerEnter={onIntent} onFocus={onIntent} onTouchStart={onIntent}><span className="card-icon"><BookOpen size={21} /></span><span className="card-category">{category}</span><h3>{title}</h3><p>{description}</p><span className="text-link">Open roadmap <ArrowRight size={16} /></span></Link>
 }
 
 export function ProgressBadge({ value }: { value: string }) {
