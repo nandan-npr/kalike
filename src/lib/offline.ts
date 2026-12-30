@@ -469,6 +469,8 @@ export async function clearOfflineUserData(userId: string): Promise<void> {
     for (const record of roadmaps) if (record.userId === userId) roadmapStore.delete(record.id)
     const progressStore = transaction.objectStore('progress')
     for (const record of progress) if (record.userId === userId) progressStore.delete(record.id)
+    const queueStore = transaction.objectStore('queue')
+    for (const record of queue) if (record.userId === userId) queueStore.delete(record.id)
     if (profile?.user.id === userId) transaction.objectStore('profile').delete('active')
     const studySessionStore = transaction.objectStore('studySessions')
     for (const record of studySessions) if (record.userId === userId) studySessionStore.delete(record.id)

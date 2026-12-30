@@ -215,7 +215,7 @@ export default function StudyPlannerPage() {
       setActionError(failure instanceof Error ? failure.message : 'Your session could not be saved.')
       return false
     }
-  }, [refetchOverview, setOverviewData, selectedMinutes, user?.id])
+  }, [refetchOverview, setOverviewData, selectedMinutes, user])
 
   useEffect(() => {
     if (!isActive || isRunning || (remainingSeconds > 0 && pendingSessionDuration <= 0) || savedSessionRef.current) return
