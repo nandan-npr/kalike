@@ -8,7 +8,11 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.FrameLayout;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.ValueCallback;
@@ -25,6 +29,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebViewCompat;
@@ -43,6 +48,7 @@ public final class MainActivity extends Activity {
         Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
     private WebView webView;
+    private FrameLayout appRoot;
     private ValueCallback<Uri[]> pendingFileChooser;
     private Uri appStartUri;
 
@@ -51,23 +57,89 @@ public final class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         Window window = getWindow();
-        window.setStatusBarColor(Color.rgb(173, 29, 23));
-        window.setNavigationBarColor(Color.rgb(20, 20, 20));
+        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setNavigationBarColor(Color.TRANSPARENT);
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            window.setStatusBarContrastEnforced(false);
+            window.setNavigationBarContrastEnforced(false);
+        }
         WindowCompat.setDecorFitsSystemWindows(window, false);
 
         appStartUri = Uri.parse(BuildConfig.KALIKE_START_URL);
 
+        // The root owns system insets and positions the WebView in the safe
+        // content rectangle. Applying padding to WebView itself does not
+        // consistently update its CSS viewport on all Android/OEM versions.
+        appRoot = new FrameLayout(this);
+        appRoot.setBackgroundColor(Color.WHITE);
+        appRoot.setClipChildren(false);
+        appRoot.setClipToPadding(false);
+
         webView = new WebView(this);
         webView.setBackgroundColor(Color.WHITE);
-        setContentView(webView);
+        webView.setFitsSystemWindows(false);
+        appRoot.addView(webView, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ));
 
-        ViewCompat.setOnApplyWindowInsetsListener(webView, (view, windowInsets) -> {
-            Insets bars = windowInsets.getInsets(
-                WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+        View statusBarScrim = new View(this);
+        statusBarScrim.setBackgroundColor(Color.rgb(173, 29, 23));
+        appRoot.addView(statusBarScrim, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, Gravity.TOP
+        ));
+
+        View navigationBarScrim = new View(this);
+        navigationBarScrim.setBackgroundColor(Color.rgb(20, 20, 20));
+        appRoot.addView(navigationBarScrim, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, Gravity.BOTTOM
+        ));
+
+        setContentView(appRoot);
+        WindowInsetsControllerCompat insetsController =
+            WindowCompat.getInsetsController(window, appRoot);
+        insetsController.setAppearanceLightStatusBars(false);
+        insetsController.setAppearanceLightNavigationBars(false);
+
+        ViewCompat.setOnApplyWindowInsetsListener(appRoot, (view, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets cutout = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout());
+            Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+            boolean imeVisible = windowInsets.isVisible(WindowInsetsCompat.Type.ime());
+
+            int[] safe = SafeAreaInsets.calculate(
+                bars.left, bars.top, bars.right, bars.bottom,
+                cutout.left, cutout.top, cutout.right, cutout.bottom,
+                ime.bottom, imeVisible
             );
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            return windowInsets;
+            int left = safe[0];
+            int top = safe[1];
+            int right = safe[2];
+            int contentBottom = safe[3];
+            int navigationBottom = Math.max(bars.bottom, cutout.bottom);
+
+            FrameLayout.LayoutParams webParams =
+                (FrameLayout.LayoutParams) webView.getLayoutParams();
+            webParams.setMargins(left, top, right, contentBottom);
+            webView.setLayoutParams(webParams);
+
+            FrameLayout.LayoutParams statusParams =
+                (FrameLayout.LayoutParams) statusBarScrim.getLayoutParams();
+            statusParams.height = top;
+            statusParams.gravity = Gravity.TOP;
+            statusBarScrim.setLayoutParams(statusParams);
+
+            FrameLayout.LayoutParams navigationParams =
+                (FrameLayout.LayoutParams) navigationBarScrim.getLayoutParams();
+            navigationParams.height = navigationBottom;
+            navigationParams.gravity = Gravity.BOTTOM;
+            navigationBarScrim.setLayoutParams(navigationParams);
+
+            // Insets are handled once at the native root. WebView does not
+            // receive duplicate offsets; IME height is included above.
+            return WindowInsetsCompat.CONSUMED;
         });
+        ViewCompat.requestApplyInsets(appRoot);
 
         configureWebView();
 
