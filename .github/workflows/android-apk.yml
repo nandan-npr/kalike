@@ -40,19 +40,9 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
-      - name: Choose KALIKE website origin
-        id: web
-        shell: bash
-        run: |
-          if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
-            echo "url=https://kalike-rouge.vercel.app" >> "$GITHUB_OUTPUT"
-          else
-            echo "url=https://kalike-git-feat-android-native-app-shell-nandan-s-projects4.vercel.app" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Build debug APK
+      - name: Build debug APK for the production KALIKE website
         working-directory: android
-        run: ./gradlew --no-daemon --stacktrace assembleDebug -PwebAppUrl="${{ steps.web.outputs.url }}"
+        run: ./gradlew --no-daemon --stacktrace assembleDebug -PwebAppUrl=https://kalike-rouge.vercel.app
 
       - name: Verify APK output
         run: test -s android/app/build/outputs/apk/debug/app-debug.apk
