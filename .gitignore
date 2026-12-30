@@ -59,3 +59,9 @@ Thumbs.db
 # Local load-test accounts and data (never commit test credentials)
 /k6/users.csv
 /k6/users*.txt
+
+# Android project and build output
+/android-app/.gradle/
+/android-app/local.properties
+/android-app/**/build/
+/dist/kalike-android.apk
