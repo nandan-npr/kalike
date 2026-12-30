@@ -9,7 +9,7 @@ if (!webAppUrl.startsWith("https://")) {
 
 android {
     namespace "com.kalike.app"
-    compileSdk 37
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.kalike.app"
