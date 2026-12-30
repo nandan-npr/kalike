@@ -80,7 +80,7 @@ export function buildResearchNativeDraftUrl(email:string,employeeName:string,com
 }
 
 export function buildResearchDraftUrl(email:string,employeeName:string,companyName:string,targetRole:string,userAgent:string):string{
-  if(/KALIKEAndroidApp\\//i.test(userAgent)){
+  if(userAgent.includes('KALIKEAndroidApp/')){
     return buildResearchNativeDraftUrl(email,employeeName,companyName,targetRole)
   }
 
