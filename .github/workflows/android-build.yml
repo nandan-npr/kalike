@@ -1,0 +1,79 @@
+name: KALIKE Android app
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "android-app/**"
+      - ".github/workflows/android-build.yml"
+  push:
+    branches: [main]
+    paths:
+      - "android-app/**"
+      - ".github/workflows/android-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kalike-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build KALIKE Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build and test Android app
+        working-directory: android-app
+        run: gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug -PKALIKE_START_URL="https://kalike-karnataka.vercel.app/"
+
+      - name: Prepare APK
+        run: |
+          mkdir -p dist
+          cp android-app/app/build/outputs/apk/debug/app-debug.apk dist/kalike-android.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kalike-android-${{ github.sha }}
+          path: dist/kalike-android.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish latest Android APK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          target_commitish: main
+          name: KALIKE Android (latest)
+          body: |
+            Current sideloadable KALIKE Android beta APK.
+            The app respects Android system-bar safe areas and opens the live KALIKE website.
+            This is a beta sideload APK, not a Play Store production-signed app.
+          files: dist/kalike-android.apk
+          overwrite_files: true
+          make_latest: false
