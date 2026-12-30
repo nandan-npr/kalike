@@ -232,7 +232,7 @@ test('native Android KALIKE opens the email draft through its app handoff URL',a
   await page.getByLabel('Target role for your message draft').fill('Frontend Engineer')
   const draftLink=researchDirectory.getByRole('link',{name:'Draft a message to Meera Shah'})
   const draftHref=await draftLink.getAttribute('href')
-  expect(draftHref).toMatch(/^kalike-email:\/\/draft\\?/)
+  expect(draftHref?.startsWith('kalike-email://draft?')).toBe(true)
   const params=new URL(draftHref!).searchParams
   expect(params.get('to')).toBe('meera.public@gmail.com')
   expect(params.get('subject')).toContain('Frontend Engineer')
