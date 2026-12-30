@@ -106,8 +106,8 @@ export default function EmployeeReferralsPage(){
       {researchErrorMessage&&<BackendNotice>{researchErrorMessage}</BackendNotice>}
       {copyError&&<BackendNotice>{copyError}</BackendNotice>}
       {androidAppRequired&&<div className="referral-draft-notice" role="status">
-        <div><b>Install KALIKE for Android to open Gmail drafts directly</b><p>The browser shortcut cannot reliably launch Gmail's native compose screen. The Android app uses the same KALIKE website and your same account, with a native email handoff.</p></div>
-        <a className="button button-primary" href="https://github.com/nandan-npr/kalike/releases/download/android-latest/kalike-android.apk">Download Android app</a>
+        <div><b>Get the KALIKE Android app build</b><p>The browser shortcut cannot reliably launch Gmail's native compose screen. Download the APK from the Android builds workflow, install it, and sign in with your existing KALIKE account.</p></div>
+        <a className="button button-primary" href="https://github.com/nandan-npr/kalike/actions/workflows/android-build.yml">Download Android app</a>
         <button type="button" className="button button-outline" onClick={()=>setAndroidAppRequired(false)}>Dismiss</button>
       </div>}
       {researchLoading?<div className="referral-loading" role="status">Loading public profiles…</div>:visibleResearchLeads.length===0?
