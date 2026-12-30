@@ -172,7 +172,35 @@ export default function RoadmapDetailPage(){
   const titleForBranch=(slug:string)=>{const branch=data?.entries.find((entry)=>entry.kind==='roadmap'&&entry.slug===slug);return branch?.kind==='roadmap'?branch.title:slug}
   const matching=refs.filter((id)=>id.toLowerCase().includes(search.toLowerCase())||(id.startsWith('path:')?titleForBranch(id.slice(5)).toLowerCase().includes(search.toLowerCase()):(topicMap[id]?.title.toLowerCase().includes(search.toLowerCase())??false)))
   const fitViewOptions={padding:.18,minZoom:.15,maxZoom:1.5}
-  const changeStatus=async(topicId:string,value:ProgressStatus)=>{setSaving(true);setProgressError('');try{await setStatus(topicId,value,roadmapId);roadmapQuery.setData((current)=>current?{...current,progress:{...current.progress,isSaved:true}}:current);invalidateApiQueryCache(`student:${user?.id??'unknown'}:progress-overview`)}catch(error){setProgressError(error instanceof Error?error.message:'Progress could not be saved.')}finally{setSaving(false)}}
+  const changeStatus=async(topicId:string,value:ProgressStatus)=>{
+    setSaving(true)
+    setProgressError('')
+    try{
+      await setStatus(topicId,value,roadmapId)
+      roadmapQuery.setData((current)=>{
+        if(!current)return current
+        const entries=current.progress.entries.map((entry)=>entry.topicId===topicId
+          ?{...entry,status:value,updatedAt:new Date().toISOString()}
+          :entry)
+        const completed=entries.filter((entry)=>entry.status==='completed').length
+        return {
+          ...current,
+          progress:{
+            ...current.progress,
+            entries,
+            completed,
+            percentage:entries.length?Math.round(completed/entries.length*100):0,
+            isSaved:true,
+          },
+        }
+      })
+      invalidateApiQueryCache(`student:${user?.id??'unknown'}:progress-overview`)
+    }catch(error){
+      setProgressError(error instanceof Error?error.message:'Progress could not be saved.')
+    }finally{
+      setSaving(false)
+    }
+  }
   const toggleSaved=async()=>{setSavingRoadmap(true);setSaveError('');try{await api('/progress/roadmaps/'+encodeURIComponent(roadmapId),{method:isSaved?'DELETE':'POST'});roadmapQuery.setData((current)=>current?{...current,progress:{...current.progress,isSaved:!isSaved}}:current);invalidateApiQueryCache(`student:${user?.id??'unknown'}:progress-overview`)}catch(error){setSaveError(error instanceof Error?error.message:'Roadmap could not be updated.')}finally{setSavingRoadmap(false)}}
 
   if(loading)return <div className="loading-page" role="status">Loading roadmap…</div>

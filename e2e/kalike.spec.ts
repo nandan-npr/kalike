@@ -53,7 +53,7 @@ test('registration, session restoration, login, logout and honest reset messagin
   await page.reload()
   await expect(page.getByRole('heading',{name:'Career Roadmaps'})).toBeVisible()
   await page.goto('/app/settings')
-  await page.locator('.settings-page').getByRole('button',{name:'Sign out'}).click()
+  await page.locator('.settings-signout-card').getByRole('button',{name:'Sign out',exact:true}).click()
   await page.getByRole('dialog').getByRole('button',{name:'Sign out'}).click()
   await expect(page).toHaveURL(/\/signin$/)
   await page.getByLabel('Email address').fill(email)
@@ -86,7 +86,7 @@ test('student sign-in shows a cooldown after HTTP 429 and clears it when credent
 test('a failed logout request keeps the session active until the server confirms sign-out',async({page})=>{
   const email=await signUp(page)
   await page.goto('/app/settings')
-  await page.locator('.settings-page').getByRole('button',{name:'Sign out'}).click()
+  await page.locator('.settings-signout-card').getByRole('button',{name:'Sign out',exact:true}).click()
   await page.route('**/api/v1/auth/logout',async(route)=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:{code:'TEMPORARY_FAILURE',message:'Sign-out service unavailable.'}})}))
   await page.getByRole('dialog').getByRole('button',{name:'Sign out'}).click()
   await expect(page.getByRole('dialog').getByText('Sign-out service unavailable.')).toBeVisible()
