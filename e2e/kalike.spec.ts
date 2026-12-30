@@ -209,7 +209,10 @@ test('employee referral name and company search filters public research profiles
   await expect(researchResults).toHaveCount(3)
 })
 
-test('public research profiles require a valid email and provide a native email-app draft link',async({page})=>{
+test('public research profiles target Gmail Android compose and prefill a compose fallback',async({page})=>{
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'userAgent',{configurable:true,get:()=> 'Mozilla/5.0 (Linux; Android 16; Pixel 8) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36'})
+  })
   await signUp(page)
   await page.setViewportSize({width:390,height:844})
   await page.route('**/api/v1/employee-leads**',async(route)=>route.fulfill({
@@ -229,14 +232,22 @@ test('public research profiles require a valid email and provide a native email-
   await page.getByLabel('Target role for your message draft').fill('Frontend Engineer')
   const draftLink=researchDirectory.getByRole('link',{name:'Draft a message to Meera Shah'})
   const draftHref=await draftLink.getAttribute('href')
-  expect(draftHref).toMatch(/^mailto:meera\.public@gmail\.com\?/)
-  expect(draftHref).not.toContain('mail.google.com')
-  const composeUrl=new URL(draftHref!)
-  expect(composeUrl.protocol).toBe('mailto:')
-  expect(composeUrl.pathname).toBe('meera.public@gmail.com')
-  expect(composeUrl.searchParams.get('subject')).toContain('Frontend Engineer')
-  expect(composeUrl.searchParams.get('body')).toContain('[Your Name]')
-  expect(composeUrl.searchParams.get('body')).toContain('[Your Skills]')
+  expect(draftHref).toMatch(/^intent:meera\.public%40gmail\.com\?/)
+  expect(draftHref).toContain('action=android.intent.action.SENDTO')
+  expect(draftHref).toContain('scheme=mailto')
+  expect(draftHref).toContain('package=com.google.android.gm')
+  const [intentData,intentExtras]=draftHref!.split('#Intent;')
+  const [recipient,query]=intentData!.slice('intent:'.length).split('?')
+  expect(decodeURIComponent(recipient!)).toBe('meera.public@gmail.com')
+  const draftParams=new URLSearchParams(query)
+  expect(draftParams.get('subject')).toContain('Frontend Engineer')
+  expect(draftParams.get('body')).toContain('[Your Name]')
+  expect(draftParams.get('body')).toContain('[Your Skills]')
+  const fallbackMatch=intentExtras!.match(/S\.browser_fallback_url=([^;]+)/)
+  expect(fallbackMatch).not.toBeNull()
+  const fallbackUrl=new URL(decodeURIComponent(fallbackMatch![1]!))
+  expect(fallbackUrl.searchParams.get('view')).toBe('cm')
+  expect(fallbackUrl.searchParams.get('to')).toBe('meera.public@gmail.com')
 })
 test('admin job management publishes, searches, edits and deletes database records',async({page,browser})=>{
   await signInAdmin(page)
