@@ -21,7 +21,7 @@ After the Android PR is merged, the main-branch workflow publishes the current A
 
 `https://github.com/nandan-npr/kalike/releases/download/android-latest/kalike-android.apk`
 
-The APK is a sideloadable beta build, not a Play Store production-signed release. Install it on Android, allow installation from the download app when prompted, and sign in with the same KALIKE account used on the website. WebView cookies are device-local, so the first launch requires signing in again. Student data continues to use the existing KALIKE backend.
+The APK is a sideloadable beta build, not a Play Store production-signed release. This safe-area beta uses a new signing key; uninstall the earlier KALIKE APK before installing this version. Your KALIKE account and learning data remain on the server, but you will need to sign in again on the phone. Install it on Android, allow installation from the download app when prompted, and sign in with the same KALIKE account used on the website. WebView cookies are device-local, so the first launch requires signing in again. Student data continues to use the existing KALIKE backend.
 
 The app requires an up-to-date Android System WebView for its origin-restricted native bridge. It does not request access to contacts, SMS, or email contents; it opens the device email composer only after the student taps Draft Message.
 
