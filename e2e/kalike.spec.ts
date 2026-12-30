@@ -209,9 +209,9 @@ test('employee referral name and company search filters public research profiles
   await expect(researchResults).toHaveCount(3)
 })
 
-test('public research profiles generate a browsable Gmail Android compose intent',async({page})=>{
+test('native Android KALIKE opens the email draft through its app handoff URL',async({page})=>{
   await page.addInitScript(()=>{
-    Object.defineProperty(navigator,'userAgent',{configurable:true,get:()=> 'Mozilla/5.0 (Linux; Android 16; Pixel 8) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36'})
+    Object.defineProperty(navigator,'userAgent',{configurable:true,get:()=> 'Mozilla/5.0 (Linux; Android 16; Pixel 8) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36 KALIKEAndroidApp/1.0'})
   })
   await signUp(page)
   await page.setViewportSize({width:390,height:844})
@@ -232,19 +232,12 @@ test('public research profiles generate a browsable Gmail Android compose intent
   await page.getByLabel('Target role for your message draft').fill('Frontend Engineer')
   const draftLink=researchDirectory.getByRole('link',{name:'Draft a message to Meera Shah'})
   const draftHref=await draftLink.getAttribute('href')
-  expect(draftHref).toMatch(/^intent:meera\.public%40gmail\.com\?/)
-  expect(draftHref).toContain('action=android.intent.action.VIEW')
-  expect(draftHref).toContain('category=android.intent.category.BROWSABLE')
-  expect(draftHref).toContain('scheme=mailto')
-  expect(draftHref).toContain('package=com.google.android.gm')
-  expect(draftHref).not.toContain('browser_fallback_url')
-  const [intentData]=draftHref!.split('#Intent;')
-  const [recipient,query]=intentData!.slice('intent:'.length).split('?')
-  expect(decodeURIComponent(recipient!)).toBe('meera.public@gmail.com')
-  const draftParams=new URLSearchParams(query)
-  expect(draftParams.get('subject')).toContain('Frontend Engineer')
-  expect(draftParams.get('body')).toContain('[Your Name]')
-  expect(draftParams.get('body')).toContain('[Your Skills]')
+  expect(draftHref).toMatch(/^kalike-email:\/\/draft\\?/)
+  const params=new URL(draftHref!).searchParams
+  expect(params.get('to')).toBe('meera.public@gmail.com')
+  expect(params.get('subject')).toContain('Frontend Engineer')
+  expect(params.get('body')).toContain('[Your Name]')
+  expect(params.get('body')).toContain('[Your Skills]')
 })
 test('admin job management publishes, searches, edits and deletes database records',async({page,browser})=>{
   await signInAdmin(page)
