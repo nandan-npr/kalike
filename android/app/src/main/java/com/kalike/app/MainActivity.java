@@ -140,6 +140,35 @@ public final class MainActivity extends Activity {
         return "https".equalsIgnoreCase(current.getScheme()) && isTrustedHost(current.getHost());
     }
 
+    private void installNativeDraftInterceptor(WebView view) {
+        // The current production website still emits a Gmail-web compose URL
+        // from window.open(). Convert that legacy action to a native route inside
+        // the trusted Android container; never navigate to the Gmail website.
+        String script =
+                "(function() {" +
+                "  if (window.__kalikeNativeDraftInterceptor) return;" +
+                "  window.__kalikeNativeDraftInterceptor = true;" +
+                "  var originalOpen = window.open.bind(window);" +
+                "  window.open = function(url, target, features) {" +
+                "    try {" +
+                "      var parsed = new URL(String(url), window.location.href);" +
+                "      if (parsed.protocol === 'https:' &&" +
+                "          parsed.hostname.toLowerCase() === 'mail.google.com' &&" +
+                "          parsed.searchParams.get('view') === 'cm') {" +
+                "        var draft = new URLSearchParams();" +
+                "        draft.set('to', parsed.searchParams.get('to') || '');" +
+                "        draft.set('subject', parsed.searchParams.get('su') || '');" +
+                "        draft.set('body', parsed.searchParams.get('body') || '');" +
+                "        window.location.href = 'kalike-email://draft?' + draft.toString();" +
+                "        return null;" +
+                "      }" +
+                "    } catch (ignored) {}" +
+                "    return originalOpen(url, target, features);" +
+                "  };" +
+                "})();";
+        view.evaluateJavascript(script, null);
+    }
+
     private boolean handleNativeDraft(Uri uri, boolean mainFrame, WebView view) {
         // Only a top-level page from the configured KALIKE origin can invoke this action.
         if (!mainFrame || !isTrustedPage(view) || !"draft".equalsIgnoreCase(uri.getHost())) {
@@ -259,6 +288,18 @@ public final class MainActivity extends Activity {
                 return false;
             }
 
+            if ("https".equals(scheme)
+                    && "mail.google.com".equalsIgnoreCase(uri.getHost())
+                    && "cm".equals(uri.getQueryParameter("view"))) {
+                if (!isTrustedPage(view)) return true;
+                openEmailDraft(
+                        uri.getQueryParameter("to"),
+                        uri.getQueryParameter("su"),
+                        uri.getQueryParameter("body")
+                );
+                return true;
+            }
+
             if ("mailto".equals(scheme)) {
                 if (!isTrustedPage(view)) return true;
                 String recipient = uri.getSchemeSpecificPart();
@@ -286,6 +327,14 @@ public final class MainActivity extends Activity {
 
             // Never dispatch arbitrary custom schemes from remote page content.
             return true;
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            super.onPageFinished(view, url);
+            if (isTrustedPage(view)) {
+                installNativeDraftInterceptor(view);
+            }
         }
 
         @Override
