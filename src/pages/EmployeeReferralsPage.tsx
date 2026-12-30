@@ -4,7 +4,7 @@ import { BackendNotice, EmptyState, PageTitle } from '../components/Common'
 import { apiRequest } from '../lib/api'
 import { useApiQuery } from '../lib/useApiQuery'
 import { useAuth } from '../lib/authContext'
-import { buildResearchMailto, isValidOutreachEmail } from '../lib/referralEmail'
+import { buildResearchDraftUrl, isValidOutreachEmail } from '../lib/referralEmail'
 
 type ResearchLead={
   id:string
@@ -79,7 +79,7 @@ export default function EmployeeReferralsPage(){
             <div className="referral-card-footer research-card-footer">
               <div className="public-email-actions"><a href={`mailto:${lead.publicEmail.trim()}`}>{lead.publicEmail}</a><button className="icon-button" aria-label={`Copy ${lead.publicEmail}`} onClick={()=>void copyPublicEmail(lead.publicEmail)}>{copiedEmail===lead.publicEmail?<Check size={15}/>:<Copy size={15}/>}</button></div>
               {lead.publicEmailSourceUrl&&<a href={lead.publicEmailSourceUrl} target="_blank" rel="noopener noreferrer">Email source <ExternalLink size={14}/></a>}
-              <a aria-label={`Draft a message to ${lead.name}`} title="Opens your phone’s email app with an editable draft. KALIKE never sends it." className="button button-primary" href={buildResearchMailto(lead.publicEmail,lead.name,lead.company,jobRole)}><Mail size={15}/> Draft Message</a>
+              <a aria-label={`Draft a message to ${lead.name}`} title="Opens your phone’s email app with an editable draft. KALIKE never sends it." className="button button-primary" href={buildResearchDraftUrl(lead.publicEmail,lead.name,lead.company,jobRole,navigator.userAgent)}><Mail size={15}/> Draft Message</a>
             </div>
           </article>
         })}</div>}
