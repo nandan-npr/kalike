@@ -1,6 +1,10 @@
 name: KALIKE staging load test
 
 on:
+  # Parse and validate this workflow on every performance-branch push, but never run load automatically.
+  push:
+    branches:
+      - "perf/**"
   workflow_dispatch:
     inputs:
       target_vus:
@@ -33,6 +37,7 @@ concurrency:
 
 jobs:
   capacity:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     name: Staged KALIKE student journey
     runs-on: ubuntu-latest
     timeout-minutes: 45
