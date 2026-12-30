@@ -1168,3 +1168,14 @@ html[data-theme='dark'] .settings-sessions-loading,html[data-theme='dark'] .sett
 html[data-theme='dark'] .settings-session-footnote,html[data-theme='dark'] .settings-password-hint{color:#b8aa8d}
 
 .workspace-route-loading{min-height:260px;display:grid;place-items:center;padding:28px;color:#81796e;font-size:13px;font-weight:600}
+
+
+.referral-draft-notice{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0 18px;padding:16px 18px;border:1px solid #e8c9a3;border-radius:14px;background:#fff8ef;color:#4f3829}
+.referral-draft-notice div{flex:1 1 260px;min-width:0}
+.referral-draft-notice b{display:block;font-size:14px;color:#7d281d}
+.referral-draft-notice p{margin:5px 0 0;font-size:12px;line-height:1.55;color:#765f4d}
+.referral-draft-notice .button{white-space:nowrap}
+html[data-theme='dark'] .referral-draft-notice{background:#33271f;border-color:#70523b;color:#f5e7d8}
+html[data-theme='dark'] .referral-draft-notice b{color:#f0b7a3}
+html[data-theme='dark'] .referral-draft-notice p{color:#d5baa3}
+@media(max-width:560px){.referral-draft-notice{align-items:stretch}.referral-draft-notice .button{width:100%;justify-content:center}}

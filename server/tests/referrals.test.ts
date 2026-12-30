@@ -5,7 +5,7 @@ import app from '../src/app.js'
 import { User } from '../src/models/User.js'
 import { EmployeeReferral } from '../src/models/EmployeeReferral.js'
 import { hashPassword } from '../src/services/passwords.js'
-import { buildGmailComposeUrl, buildProfessionalOutreachMessage, buildReferralMailto, buildResearchMailto, getOutreachContactMethod, isValidOutreachEmail } from '../../src/lib/referralEmail.js'
+import { buildGmailComposeUrl, buildProfessionalOutreachMessage, buildReferralMailto, buildResearchMailto, buildResearchOutreachDraft, getResearchDraftTarget, getOutreachContactMethod, isValidOutreachEmail } from '../../src/lib/referralEmail.js'
 
 async function makeStudent(email='referrals-student@example.test'){
   const agent=request.agent(app)
@@ -131,6 +131,26 @@ describe('Employee referrals API',()=>{
     expect(isValidOutreachEmail('not-an-email')).toBe(false)
     const message=buildProfessionalOutreachMessage('Meera Shah','Northstar Labs','')
     expect(message).toContain('[Target Role]')
+  })
+
+  it('builds one normalized outreach draft shared by desktop and native mobile clients',()=>{
+    const draft=buildResearchOutreachDraft(' meera.public@gmail.com ','Meera Shah','Northstar Labs','Frontend Engineer')
+    expect(draft).toMatchObject({
+      recipient:'meera.public@gmail.com',
+      subject:'Career Guidance / Referral Inquiry – Frontend Engineer at Northstar Labs',
+    })
+    expect(draft.body).toContain('Dear Meera Shah,')
+    expect(draft.body).toContain('[Your Name]')
+    expect(draft.body).toContain('[Your Education / Current Status]')
+    expect(draft.body).toContain('[Your Skills]')
+  })
+
+  it('selects a device-appropriate email handoff without using Gmail web on Android',()=>{
+    expect(getResearchDraftTarget('Mozilla/5.0 (Linux; Android 16)',true)).toBe('android-native')
+    expect(getResearchDraftTarget('Mozilla/5.0 (Linux; Android 16)',false)).toBe('android-app-required')
+    expect(getResearchDraftTarget('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',false)).toBe('apple-mailto')
+    expect(getResearchDraftTarget('Mozilla/5.0 (Macintosh; Intel Mac OS X)',false,5)).toBe('apple-mailto')
+    expect(getResearchDraftTarget('Mozilla/5.0 (Windows NT 10.0; Win64; x64)',false)).toBe('gmail-web')
   })
 
   it('prioritizes any present public email over LinkedIn for the Draft Message action',()=>{

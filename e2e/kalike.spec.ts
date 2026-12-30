@@ -209,7 +209,7 @@ test('employee referral name and company search filters public research profiles
   await expect(researchResults).toHaveCount(3)
 })
 
-test('public research profiles require a valid email and open an editable Gmail draft',async({page})=>{
+test('public research profiles open a prefilled Gmail web compose draft on laptop',async({page})=>{
   await signUp(page)
   await page.addInitScript(()=>{
     Object.defineProperty(window,'__lastOpenedUrl',{configurable:true,writable:true,value:''})
@@ -240,6 +240,54 @@ test('public research profiles require a valid email and open an editable Gmail 
   expect(composeUrl.searchParams.get('body')).toContain('[Your Skills]')
 })
 
+test('Android KALIKE app bridge receives the complete Gmail draft',async({page})=>{
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'userAgent',{configurable:true,get:()=> 'Mozilla/5.0 (Linux; Android 16; Pixel 8) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36'})
+    const target=window as Window & {__nativeEmailMessages:string[]}
+    target.__nativeEmailMessages=[]
+    Object.defineProperty(window,'KALIKENative',{configurable:true,value:{postMessage:(message:string)=>target.__nativeEmailMessages.push(message)}})
+  })
+  await signUp(page)
+  await page.setViewportSize({width:390,height:844})
+  await page.route('**/api/v1/employee-leads**',async(route)=>route.fulfill({
+    status:200,
+    contentType:'application/json',
+    body:JSON.stringify({data:[{id:'public-email',name:'Meera Shah',company:'Northstar Labs',designation:'Product Designer',location:'Bengaluru',publicEmail:'meera.public@gmail.com',publicEmailSourceUrl:'https://meera.example/profile'}],meta:{page:1,limit:12,total:1,pages:1}}),
+  }))
+  await page.goto('/app/employee-referrals')
+  await page.getByLabel('Target role for your message draft').fill('Frontend Engineer')
+  await page.locator('.public-research-directory').getByRole('button',{name:'Draft a message to Meera Shah'}).click()
+  const messages=await page.evaluate(()=>((window as Window & {__nativeEmailMessages:string[]}).__nativeEmailMessages))
+  expect(messages).toHaveLength(1)
+  const draft=JSON.parse(messages[0]!)
+  expect(draft).toMatchObject({
+    type:'open-email-draft',
+    recipient:'meera.public@gmail.com',
+    subject:'Career Guidance / Referral Inquiry – Frontend Engineer at Northstar Labs',
+  })
+  expect(draft.body).toContain('[Your Name]')
+  expect(draft.body).toContain('[Your Skills]')
+})
+
+test('Android browser installation directs students to the native app instead of Gmail web inbox',async({page})=>{
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'userAgent',{configurable:true,get:()=> 'Mozilla/5.0 (Linux; Android 16; Pixel 8) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36'})
+    Object.defineProperty(window,'__lastOpenedUrl',{configurable:true,writable:true,value:''})
+    Object.defineProperty(window,'open',{configurable:true,value:(url:string)=>{(window as Window & {__lastOpenedUrl:string}).__lastOpenedUrl=url;return null}})
+  })
+  await signUp(page)
+  await page.setViewportSize({width:390,height:844})
+  await page.route('**/api/v1/employee-leads**',async(route)=>route.fulfill({
+    status:200,
+    contentType:'application/json',
+    body:JSON.stringify({data:[{id:'public-email',name:'Meera Shah',company:'Northstar Labs',designation:'Product Designer',location:'Bengaluru',publicEmail:'meera.public@gmail.com',publicEmailSourceUrl:'https://meera.example/profile'}],meta:{page:1,limit:12,total:1,pages:1}}),
+  }))
+  await page.goto('/app/employee-referrals')
+  await page.getByRole('button',{name:'Draft a message to Meera Shah'}).click()
+  await expect(page.getByText('Install KALIKE for Android to open Gmail drafts directly')).toBeVisible()
+  await expect(page.getByRole('link',{name:'Download Android app'})).toHaveAttribute('href','https://github.com/nandan-npr/kalike/releases/download/android-latest/kalike-android.apk')
+  expect(await page.evaluate(()=>((window as Window & {__lastOpenedUrl:string}).__lastOpenedUrl))).toBe('')
+})
 test('admin job management publishes, searches, edits and deletes database records',async({page,browser})=>{
   await signInAdmin(page)
   await page.getByRole('link',{name:'Job Management',exact:true}).click()

@@ -54,10 +54,14 @@ jobs:
           server/src/routes/study.routes.ts
           server/src/services/roadmaps.ts
           server/tests/api.test.ts
+          server/tests/referrals.test.ts
           server/tests/setup.ts
           src/lib/api.ts
+          src/lib/referralEmail.ts
+          src/pages/EmployeeReferralsPage.tsx
           src/pages/RoadmapDetailPage.tsx
           src/pages/StudyPlannerPage.tsx
+          e2e/kalike.spec.ts
           k6/kalike-capacity.js
           k6/kalike-registration.js
 

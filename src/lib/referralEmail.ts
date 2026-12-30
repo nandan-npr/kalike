@@ -79,3 +79,41 @@ export function buildResearchMailto(email:string,employeeName:string,companyName
   const query=new URLSearchParams({subject,body})
   return `mailto:${encodeURIComponent(email.trim())}?${query.toString()}`
 }
+
+export type ResearchDraftTarget = 'android-native' | 'android-app-required' | 'apple-mailto' | 'gmail-web'
+
+export type ResearchOutreachDraft = {
+  recipient: string
+  subject: string
+  body: string
+}
+
+export function buildResearchOutreachDraft(
+  email: string,
+  employeeName: string,
+  companyName: string,
+  targetRole: string,
+): ResearchOutreachDraft {
+  const recipient = email.trim()
+  const role = targetRole.trim() || '[Target Role]'
+  return {
+    recipient,
+    subject: `Career Guidance / Referral Inquiry – ${role} at ${companyName}`,
+    body: buildProfessionalOutreachMessage(employeeName, companyName, role),
+  }
+}
+
+export function getResearchDraftTarget(
+  userAgent: string,
+  hasNativeAndroidBridge: boolean,
+  maxTouchPoints = 0,
+): ResearchDraftTarget {
+  if (/Android/i.test(userAgent)) {
+    return hasNativeAndroidBridge ? 'android-native' : 'android-app-required'
+  }
+
+  const isAppleMobile = /iPhone|iPad|iPod/i.test(userAgent) ||
+    (/Macintosh/i.test(userAgent) && maxTouchPoints > 1)
+
+  return isAppleMobile ? 'apple-mailto' : 'gmail-web'
+}
