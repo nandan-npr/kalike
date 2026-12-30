@@ -5,7 +5,7 @@ import app from '../src/app.js'
 import { User } from '../src/models/User.js'
 import { EmployeeReferral } from '../src/models/EmployeeReferral.js'
 import { hashPassword } from '../src/services/passwords.js'
-import { buildProfessionalOutreachMessage, buildReferralMailto, buildResearchDraftUrl, buildResearchMailto, getOutreachContactMethod, isValidOutreachEmail } from '../../src/lib/referralEmail.js'
+import { buildProfessionalOutreachMessage, buildReferralMailto, buildResearchDraftUrl, buildResearchMailto, buildResearchNativeDraftUrl, getOutreachContactMethod, isValidOutreachEmail } from '../../src/lib/referralEmail.js'
 
 async function makeStudent(email='referrals-student@example.test'){
   const agent=request.agent(app)
@@ -133,24 +133,22 @@ describe('Employee referrals API',()=>{
     expect(message).toContain('[Target Role]')
   })
 
-  it('builds a Chrome-browsable Gmail Android VIEW intent with the full mailto draft',()=>{
-    const intentUrl=buildResearchDraftUrl(' meera.public@gmail.com ','Meera Shah','Northstar Labs','Frontend Engineer','Mozilla/5.0 (Linux; Android 16; Pixel 8) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36')
-    expect(intentUrl.startsWith('intent:meera.public%40gmail.com?')).toBe(true)
-    expect(intentUrl).toContain('action=android.intent.action.VIEW')
-    expect(intentUrl).toContain('category=android.intent.category.BROWSABLE')
-    expect(intentUrl).toContain('scheme=mailto')
-    expect(intentUrl).toContain('package=com.google.android.gm')
-    expect(intentUrl).not.toContain('browser_fallback_url')
-    const [intentData]=intentUrl.split('#Intent;')
-    const [recipient,query]=intentData!.slice('intent:'.length).split('?')
-    expect(decodeURIComponent(recipient!)).toBe('meera.public@gmail.com')
-    const draftParams=new URLSearchParams(query)
-    expect(draftParams.get('subject')).toContain('Frontend Engineer')
-    expect(draftParams.get('body')).toContain('[Your Name]')
-    expect(draftParams.get('body')).toContain('[Your Skills]')
+  it('builds a native KALIKE draft command only inside the Android app and retains mailto for web',()=>{
+    const nativeUrl=buildResearchDraftUrl(' meera.public@gmail.com ','Meera Shah','Northstar Labs','Frontend Engineer','Mozilla/5.0 Android KALIKEAndroidApp/1.0')
+    expect(nativeUrl.startsWith('kalike-email://draft?')).toBe(true)
+    const nativeParams=new URL(nativeUrl).searchParams
+    expect(nativeParams.get('to')).toBe('meera.public@gmail.com')
+    expect(nativeParams.get('subject')).toContain('Frontend Engineer')
+    expect(nativeParams.get('body')).toContain('[Your Name]')
+    expect(nativeParams.get('body')).toContain('[Your Skills]')
 
-    const iosUrl=buildResearchDraftUrl('meera.public@gmail.com','Meera Shah','Northstar Labs','Frontend Engineer','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')
-    expect(iosUrl.startsWith('mailto:meera.public@gmail.com?')).toBe(true)
+    const androidBrowserUrl=buildResearchDraftUrl('meera.public@gmail.com','Meera Shah','Northstar Labs','Frontend Engineer','Mozilla/5.0 (Linux; Android 16) Chrome/130 Mobile Safari/537.36')
+    expect(androidBrowserUrl.startsWith('mailto:meera.public@gmail.com?')).toBe(true)
+    const laptopUrl=buildResearchDraftUrl('meera.public@gmail.com','Meera Shah','Northstar Labs','Frontend Engineer','Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130 Safari/537.36')
+    expect(laptopUrl.startsWith('mailto:meera.public@gmail.com?')).toBe(true)
+
+    const directNativeUrl=buildResearchNativeDraftUrl('meera.public@gmail.com','Meera Shah','Northstar Labs','Frontend Engineer')
+    expect(directNativeUrl).toBe(nativeUrl)
   })
 
   it('prioritizes any present public email over LinkedIn for the Draft Message action',()=>{
