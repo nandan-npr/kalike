@@ -1,24 +1,24 @@
 # KALIKE Android app
 
-This is a native Android shell around the same responsive KALIKE website. It loads the configured HTTPS KALIKE origin in Android WebView, so the same pages, account system and backend are used on laptops, Android phones and Android tablets.
+This is a native Android shell around the **same responsive KALIKE website**. It loads the production HTTPS origin in Android WebView, so the same pages, API, database, registration and login are used on laptops, Android phones and Android tablets. The Android app is not a separate student product or a second backend.
 
 ## Native email drafts
 
-The website detects the app-specific `KALIKEAndroidApp/` user-agent marker and renders a `kalike-email://draft` link. The Android WebView intercepts that link only when:
-- it is a top-level navigation;
-- the current page is served from the configured KALIKE host or the production KALIKE alias; and
-- the destination is exactly `kalike-email://draft`.
+The WebView adds the app-only user-agent marker `KALIKEAndroidApp/`. Newer website builds use that marker to create a `kalike-email://draft` link. The Android WebView handles that route only when it is a top-level navigation from a trusted KALIKE origin.
 
-Android then creates an `ACTION_SENDTO` intent with a `mailto:` recipient and the subject/body extras, explicitly targeting Gmail. If Gmail is not available, the system chooser offers other installed email apps. KALIKE never sends the email.
+For backward compatibility with the currently deployed website, the native shell also intercepts the existing Gmail compose URL emitted by the current Draft Message button. It reads the recipient, subject and body and sends them directly to Android's `ACTION_SENDTO` intent. It never opens Gmail's web inbox.
 
-The native layer does not expose a JavaScript interface to the remote page. External websites are opened outside the app, HTTP cleartext is disabled, and SSL certificate errors are cancelled.
+Android first targets Gmail's `com.google.android.gm` package. If Gmail is unavailable, the native Android chooser offers another installed email application. KALIKE never sends the email automatically.
+
+The native layer does not expose a general JavaScript interface to remote pages. External websites are opened outside the trusted app WebView, HTTP cleartext is disabled, and SSL certificate errors are cancelled.
 
 ## Build
 
 Requirements:
-- Android Studio compatible with Android Gradle Plugin 9.5;
+- Android Gradle Plugin 9.5;
+- Gradle 9.6;
 - JDK 17;
-- Android SDK Platform 37 and Build Tools 36.0.0 or newer.
+- Android SDK Platform 36 and Build Tools 36.0.0 or newer.
 
 From this directory:
 
@@ -26,11 +26,7 @@ From this directory:
 ./gradlew assembleDebug
 ```
 
-The build uses the production website by default. To build a preview APK:
-
-```bash
-./gradlew assembleDebug -PwebAppUrl=https://kalike-git-feat-android-native-app-shell-nandan-s-projects4.vercel.app
-```
+The build uses the production website by default. The CI workflow uploads the installable debug APK as `kalike-android-debug-apk`.
 
 APK output:
 
