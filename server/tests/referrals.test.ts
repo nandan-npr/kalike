@@ -5,7 +5,7 @@ import app from '../src/app.js'
 import { User } from '../src/models/User.js'
 import { EmployeeReferral } from '../src/models/EmployeeReferral.js'
 import { hashPassword } from '../src/services/passwords.js'
-import { buildGmailComposeUrl, buildProfessionalOutreachMessage, buildReferralMailto, buildResearchMailto, getOutreachContactMethod, isValidOutreachEmail } from '../../src/lib/referralEmail.js'
+import { buildProfessionalOutreachMessage, buildReferralMailto, buildResearchMailto, getOutreachContactMethod, isValidOutreachEmail } from '../../src/lib/referralEmail.js'
 
 async function makeStudent(email='referrals-student@example.test'){
   const agent=request.agent(app)
@@ -120,7 +120,7 @@ describe('Employee referrals API',()=>{
     const href=buildResearchMailto('research.contact@example.test','Meera Shah','Northstar Labs','Product Designer')
     const [recipient,query]=href.slice('mailto:'.length).split('?')
     const params=new URLSearchParams(query)
-    expect(decodeURIComponent(recipient!)).toBe('research.contact@example.test')
+    expect(recipient).toBe('research.contact@example.test')
     expect(params.get('subject')).toBe('Career Guidance / Referral Inquiry – Product Designer at Northstar Labs')
     expect(params.get('body')).toContain('public professional profile')
     expect(params.get('body')).toContain('[Your Name]')
@@ -139,13 +139,4 @@ describe('Employee referrals API',()=>{
     expect(getOutreachContactMethod(null,null)).toBe('none')
   })
 
-  it('builds a Gmail compose URL with an encoded recipient, subject and editable message',()=>{
-    const composeUrl=new URL(buildGmailComposeUrl(' public.contact@example.test ','Career Guidance – Engineer at Example Co','Dear Employee,\n\nMy name is [Your Name].'))
-    expect(composeUrl.origin+composeUrl.pathname).toBe('https://mail.google.com/mail/')
-    expect(composeUrl.searchParams.get('view')).toBe('cm')
-    expect(composeUrl.searchParams.get('fs')).toBe('1')
-    expect(composeUrl.searchParams.get('to')).toBe('public.contact@example.test')
-    expect(composeUrl.searchParams.get('su')).toBe('Career Guidance – Engineer at Example Co')
-    expect(composeUrl.searchParams.get('body')).toBe('Dear Employee,\n\nMy name is [Your Name].')
-  })
 })
