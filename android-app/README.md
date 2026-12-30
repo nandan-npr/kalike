@@ -5,17 +5,17 @@ This is a lightweight Android shell around the same hosted KALIKE website. It do
 ## Device behavior
 
 - Desktop/laptop browser: keeps the Gmail web compose flow.
-- Android phone and Android tablet: the native bridge launches Gmail with Android's \`ACTION_SENDTO\` email intent, including recipient, subject, and editable body. If Gmail is unavailable, Android shows its email-app chooser.
-- iPhone/iPad browser: uses the operating system's default email app through \`mailto:\`. Set Gmail as the default email app in iOS/iPadOS settings when Gmail should handle these links.
+- Android phone and Android tablet: the native bridge launches Gmail with Android's `ACTION_SENDTO` email intent, including recipient, subject, and editable body. If Gmail is unavailable, Android shows its email-app chooser.
+- iPhone/iPad browser: uses the operating system's default email app through `mailto:`. Set Gmail as the default email app in iOS/iPadOS settings when Gmail should handle these links.
 - Android Chrome/PWA without the native app: shows an install prompt rather than silently opening Gmail's mobile inbox.
 
 ## Build
 
-The GitHub Actions workflow builds an APK for pull requests and main-branch updates. Pull-request builds point to that branch's Vercel preview; main-branch builds point to \`https://kalike-rouge.vercel.app\`.
+The GitHub Actions workflow builds an APK for pull requests and main-branch updates. All APKs load the public production website at `https://kalike-rouge.vercel.app`; this avoids preview sign-in protection inside WebView. The native shell also recognizes the current production Gmail web-compose URL and converts it into an Android email Intent, so the phone fix does not have to wait for the web change to reach production.
 
-The main-branch workflow publishes the current APK at:
+After the Android PR is merged, the main-branch workflow publishes the current APK at:
 
-\`https://github.com/nandan-npr/kalike/releases/download/android-latest/kalike-android.apk\`
+`https://github.com/nandan-npr/kalike/releases/download/android-latest/kalike-android.apk`
 
 The APK is a sideloadable beta build, not a Play Store production-signed release. Install it on Android, allow installation from the download app when prompted, and sign in with the same KALIKE account used on the website. WebView cookies are device-local, so the first launch requires signing in again. Student data continues to use the existing KALIKE backend.
 
