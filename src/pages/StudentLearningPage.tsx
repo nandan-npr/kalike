@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Award, BookOpen, CalendarDays, CheckCircle2, Flame, GraduationCap, Layers3, Play, RefreshCw, Sparkles, Target, Trophy } from 'lucide-react'
 import { BackendNotice, PageTitle, ProgressBadge } from '../components/Common'
-import { apiRequest } from '../lib/api'
+import { apiRequest, ApiError } from '../lib/api'
+import { getOfflineLearningOverview, saveOfflineLearningOverview } from '../lib/offline'
 import { useApiQuery } from '../lib/useApiQuery'
 import { useAuth } from '../lib/authContext'
 
@@ -72,8 +73,20 @@ function percent(value:number,goal:number){return Math.min(100,Math.round(value/
 export default function StudentLearningPage(){
   const {user}=useAuth()
   const overviewQuery=useApiQuery<Overview>(
-    `student:${user?.id??'unknown'}:progress-overview`,
-    async()=> (await apiRequest<Overview>('/progress/overview')).data,
+    'student:'+user?.id+':progress-overview',
+    async()=>{
+      try{
+        const result=(await apiRequest<Overview>('/progress/overview')).data
+        if(user?.id)await saveOfflineLearningOverview(user.id,result)
+        return result
+      }catch(error){
+        if(error instanceof ApiError&&error.status===0&&user?.id){
+          const cached=await getOfflineLearningOverview(user.id)
+          if(cached)return cached as Overview
+        }
+        throw error
+      }
+    },
     {enabled:Boolean(user?.id),staleTimeMs:20_000},
   )
   const overview=overviewQuery.data??null
@@ -89,6 +102,7 @@ export default function StudentLearningPage(){
 
   return <div className="student-learning-page">
     <PageTitle eyebrow="YOUR LEARNING SPACE" title={'Welcome back, '+(user?.fullName?.split(' ')[0]??'learner')+'.'} description="Your progress, saved roadmaps and learning activity — all in one place."/>
+    {!navigator.onLine&&overview&&<div className="offline-learning-note">Offline mode: showing the last saved learning dashboard. Your new progress is saved on this device and will sync when internet returns.</div>}
     {error&&<BackendNotice>{error}</BackendNotice>}
     {loading&&!overview?<div className="learning-loading" role="status"><div/><div/><div/></div>:overview&&<>
       <section className="learning-stats-grid" aria-label="Learning statistics">

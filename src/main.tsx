@@ -5,7 +5,7 @@ import App from './App'
 import { AuthProvider } from './lib/AuthProvider'
 import './index.css'
 
-if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => {
     void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((error: unknown) => {
       console.error('KALIKE service worker registration failed', error)

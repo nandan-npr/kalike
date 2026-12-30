@@ -1168,3 +1168,34 @@ html[data-theme='dark'] .settings-sessions-loading,html[data-theme='dark'] .sett
 html[data-theme='dark'] .settings-session-footnote,html[data-theme='dark'] .settings-password-hint{color:#b8aa8d}
 
 .workspace-route-loading{min-height:260px;display:grid;place-items:center;padding:28px;color:#81796e;font-size:13px;font-weight:600}
+
+
+/* Offline-first learning */
+.offline-status{display:inline-flex;align-items:center;gap:7px;min-width:0;font-size:12px;font-weight:650;color:var(--text-secondary,#6f665e);white-space:nowrap}
+.offline-status.is-online>svg{color:#438568}
+.offline-status.is-offline>svg{color:#b44b3d}
+.offline-pending-count{font-weight:500;color:var(--text-secondary,#6f665e)}
+.offline-sync-button{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--accent,#a6372e);font:inherit;font-weight:700;cursor:pointer;padding:3px 2px}
+.offline-sync-button:disabled{opacity:.6;cursor:wait}
+.offline-spin{animation:kalike-offline-spin 1s linear infinite}
+@keyframes kalike-offline-spin{to{transform:rotate(360deg)}}
+.offline-learning-note{margin:10px 0;padding:11px 13px;border:1px solid rgba(177,139,72,.28);border-radius:12px;background:rgba(220,185,113,.10);color:var(--text-secondary,#665b50);font-size:13px;line-height:1.55}
+.offline-roadmap-actions{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin:8px 0}
+.offline-library{margin:18px 0 26px;padding:18px;border:1px solid var(--border,#e9e2d9);border-radius:16px;background:var(--surface,#fff)}
+.offline-library-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.offline-library-heading h2{font-size:19px;margin:4px 0 0}
+.offline-library-heading>span{font-size:12px;font-weight:700;color:var(--text-secondary,#6f665e)}
+.offline-library-list{display:grid;gap:8px}
+.offline-library-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--border,#eee8e0)}
+.offline-library-item>div:first-child{display:grid;gap:3px;min-width:0}
+.offline-library-item b{font-size:14px}
+.offline-library-item small{font-size:12px;color:var(--text-secondary,#6f665e)}
+.offline-library-actions{display:flex;align-items:center;gap:14px;flex-shrink:0}
+.offline-library-actions button{border:0;background:none;color:#a33c32;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+@media(max-width:640px){
+  .offline-status{font-size:11px;gap:4px}
+  .offline-pending-count{display:none}
+  .offline-library{padding:14px}
+  .offline-library-item{align-items:flex-start}
+  .offline-library-actions{gap:10px}
+}
