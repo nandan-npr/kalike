@@ -83,7 +83,7 @@ export default function EmployeeReferralsPage(){
 
     setAndroidAppRequired(false)
     if(target==='apple-mailto'){
-      window.location.href=buildResearchMailto(draft.recipient,lead.name,lead.company,jobRole)
+      window.location.assign(buildResearchMailto(draft.recipient,lead.name,lead.company,jobRole))
       return
     }
 
