@@ -106,6 +106,26 @@ describe('KALIKE API',()=>{
     await fromIp(ip).post('/api/v1/auth/login').send(payload).expect(401)
   })
 
+  it('allows same-origin writes on the current Vercel host but rejects a foreign browser origin',async()=>{
+    const sameOrigin=await request(app)
+      .post('/api/v1/auth/register')
+      .set('Host','kalike-rouge.vercel.app')
+      .set('X-Forwarded-Proto','https')
+      .set('Origin','https://kalike-rouge.vercel.app')
+      .send({...studentDefaults,email:'same-origin-vercel@example.test'})
+      .expect(201)
+    expect(sameOrigin.body.data.user.email).toBe('same-origin-vercel@example.test')
+
+    const crossOrigin=await request(app)
+      .post('/api/v1/auth/register')
+      .set('Host','kalike-rouge.vercel.app')
+      .set('X-Forwarded-Proto','https')
+      .set('Origin','https://untrusted.example')
+      .send({...studentDefaults,email:'cross-origin-vercel@example.test'})
+      .expect(403)
+    expect(crossOrigin.body.error.code).toBe('ORIGIN_NOT_ALLOWED')
+  })
+
   it('registers students only, rejects duplicate email, restores sessions and invalidates logout tokens',async()=>{
     const {agent,response}=await makeStudent({role:'admin'})
     expect(response.status).toBe(201)
