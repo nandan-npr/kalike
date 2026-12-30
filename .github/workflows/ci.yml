@@ -67,6 +67,14 @@ jobs:
       - name: Run API integration tests
         run: npm run test:server
 
+      - name: Set up k6
+        uses: grafana/setup-k6-action@v1.3.0
+
+      - name: Validate staging load-test scripts
+        run: |
+          k6 inspect k6/kalike-capacity.js
+          k6 inspect k6/kalike-registration.js
+
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
 
