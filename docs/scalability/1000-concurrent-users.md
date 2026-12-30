@@ -28,6 +28,27 @@ The Upstash values must be the REST URL and REST token for the Redis database li
 
 The database URI remains the existing Atlas connection URI. The application explicitly selects the `kalike` database. Never point this deployment at `career_readiness`.
 
+## Dedicated staging setup (required before the load test)
+
+Do not reuse the production MongoDB URI or production student accounts.
+
+1. Create a **separate Atlas staging cluster** in a region close to the Vercel function region. Create a staging database user and allow only the required network access. The application selects the database name `kalike` explicitly, so the cluster's staging database must also be named `kalike`.
+2. In Vercel, create **Preview** environment variables scoped to branch `perf/scale-readiness-hardening`: `NODE_ENV=production`, `MONGODB_URI` (the staging cluster URI), `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` (two different random values, at least 32 characters), `FRONTEND_ORIGIN` and `CLIENT_BASE_URL` (the staging preview origin), `MONGODB_MAX_POOL_SIZE=5`, `MONGODB_MIN_POOL_SIZE=0`, and `MONGODB_WAIT_QUEUE_TIMEOUT_MS=2000`.
+3. Create a dedicated Upstash Redis database for staging and add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to that same branch-scoped Vercel Preview environment. The application deliberately accepts these two values only as a pair.
+4. Keep Vercel Preview protection enabled. In Vercel **Settings → Deployment Protection → Protection Bypass for Automation**, create a secret labelled for GitHub staging load tests. Store that secret only in the GitHub environment below; the k6 script sends it in the `x-vercel-protection-bypass` request header.
+5. In GitHub, create the environment `staging-load-test` and add these environment secrets:
+   - `K6_STAGING_BASE_URL`: the HTTPS origin of the dedicated staging preview deployment.
+   - `K6_STAGING_USERS_CSV`: 1,000 distinct staging-only student email addresses, one per line.
+   - `K6_STAGING_USER_PASSWORD`: the password shared by those seeded test students.
+   - `K6_STAGING_ROADMAP_SLUG`: a roadmap slug from the staging catalogue.
+   - `K6_STAGING_TOPIC_ID`: a canonical topic ID from that roadmap.
+   - `VERCEL_AUTOMATION_BYPASS_SECRET`: the Vercel automation bypass secret from step 4.
+
+The `staging-load-test` GitHub Actions workflow refuses known KALIKE production domains, requires the explicit `YES - STAGING ONLY` confirmation, checks that the API and database are ready, verifies the test-account count and uniqueness, then runs the staged VU profile. It uploads `k6-summary.json` even when thresholds fail. Run it from **GitHub → Actions → KALIKE staging load test → Run workflow**. Start with 25 VUs. Only proceed to 1,000 VUs after the staging cluster and hosting plan are sized for the test.
+
+Vercel Preview deployments in this project are protected by SSO. The bypass secret is required for non-interactive k6 requests; do not disable preview protection just to make a load test work.
+
+
 ## Current infrastructure constraints to resolve
 
 The previously inspected Vercel project was on Hobby, using Node 22, Fluid Compute, and the `iad1` function region. Confirm the current setting before a real test. Functions should be close to the Atlas cluster; a region mismatch adds latency to every database operation. Hobby does not provide the same region choice as Pro.
