@@ -1,11 +1,10 @@
-const CACHE_NAME = 'kalike-pwa-v1'
+const CACHE_NAME = 'kalike-pwa-v2'
 const APP_SHELL = [
   '/',
   '/manifest.webmanifest',
   '/favicon.svg',
-  '/icons/kalike-192.png',
-  '/icons/kalike-512.png',
-  '/icons/kalike-maskable-512.png',
+  '/icons/kalike-app.svg',
+  '/icons/kalike-maskable.svg',
   '/apple-touch-icon.png',
 ]
 
