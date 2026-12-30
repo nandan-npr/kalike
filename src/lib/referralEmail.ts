@@ -70,19 +70,19 @@ export function buildResearchMailto(email:string,employeeName:string,companyName
   return `mailto:${email.trim()}?${query.toString()}`
 }
 
-export function buildResearchDraftUrl(email:string,employeeName:string,companyName:string,targetRole:string,userAgent:string):string{
+export function buildResearchNativeDraftUrl(email:string,employeeName:string,companyName:string,targetRole:string):string{
   const recipient=email.trim()
   const role=targetRole.trim()||'[Target Role]'
   const subject=`Career Guidance / Referral Inquiry – ${role} at ${companyName}`
   const body=buildProfessionalOutreachMessage(employeeName,companyName,role)
+  const params=new URLSearchParams({to:recipient,subject,body})
+  return `kalike-email://draft?${params.toString()}`
+}
 
-  if(!/Android/i.test(userAgent)){
-    return buildResearchMailto(recipient,employeeName,companyName,role)
+export function buildResearchDraftUrl(email:string,employeeName:string,companyName:string,targetRole:string,userAgent:string):string{
+  if(/KALIKEAndroidApp\\//i.test(userAgent)){
+    return buildResearchNativeDraftUrl(email,employeeName,companyName,targetRole)
   }
 
-  const params=new URLSearchParams({subject,body})
-  // Chrome only dispatches app intents that resolve to a browsable activity.
-  // Gmail's ACTION_VIEW mailto filter is the browser-facing compose entry point.
-  // Do not fall back to Gmail mobile web: it redirects these compose URLs to the inbox.
-  return `intent:${encodeURIComponent(recipient)}?${params.toString()}#Intent;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;scheme=mailto;package=com.google.android.gm;end`
+  return buildResearchMailto(email,employeeName,companyName,targetRole)
 }
