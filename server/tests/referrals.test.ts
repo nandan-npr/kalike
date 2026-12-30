@@ -5,7 +5,7 @@ import app from '../src/app.js'
 import { User } from '../src/models/User.js'
 import { EmployeeReferral } from '../src/models/EmployeeReferral.js'
 import { hashPassword } from '../src/services/passwords.js'
-import { buildProfessionalOutreachMessage, buildReferralMailto, buildResearchMailto, getOutreachContactMethod, isValidOutreachEmail } from '../../src/lib/referralEmail.js'
+import { buildProfessionalOutreachMessage, buildReferralMailto, buildResearchDraftUrl, buildResearchMailto, getOutreachContactMethod, isValidOutreachEmail } from '../../src/lib/referralEmail.js'
 
 async function makeStudent(email='referrals-student@example.test'){
   const agent=request.agent(app)
@@ -131,6 +131,24 @@ describe('Employee referrals API',()=>{
     expect(isValidOutreachEmail('not-an-email')).toBe(false)
     const message=buildProfessionalOutreachMessage('Meera Shah','Northstar Labs','')
     expect(message).toContain('[Target Role]')
+  })
+
+  it('targets the Gmail Android app for Android devices and falls back to a prefilled compose page',()=>{
+    const intentUrl=buildResearchDraftUrl(' meera.public@gmail.com ','Meera Shah','Northstar Labs','Frontend Engineer','Mozilla/5.0 (Linux; Android 16; Pixel 8) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36')
+    expect(intentUrl.startsWith('intent:meera.public%40gmail.com?')).toBe(true)
+    expect(intentUrl).toContain('action=android.intent.action.SENDTO')
+    expect(intentUrl).toContain('scheme=mailto')
+    expect(intentUrl).toContain('package=com.google.android.gm')
+    const fallbackMatch=intentUrl.match(/S.browser_fallback_url=([^;]+)/)
+    expect(fallbackMatch).not.toBeNull()
+    const fallback=new URL(decodeURIComponent(fallbackMatch![1]!))
+    expect(fallback.searchParams.get('view')).toBe('cm')
+    expect(fallback.searchParams.get('to')).toBe('meera.public@gmail.com')
+    expect(fallback.searchParams.get('su')).toContain('Frontend Engineer')
+    expect(fallback.searchParams.get('body')).toContain('[Your Name]')
+
+    const iosUrl=buildResearchDraftUrl('meera.public@gmail.com','Meera Shah','Northstar Labs','Frontend Engineer','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')
+    expect(iosUrl.startsWith('mailto:meera.public@gmail.com?')).toBe(true)
   })
 
   it('prioritizes any present public email over LinkedIn for the Draft Message action',()=>{
