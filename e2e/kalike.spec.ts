@@ -209,7 +209,7 @@ test('employee referral name and company search filters public research profiles
   await expect(researchResults).toHaveCount(3)
 })
 
-test('public research profiles target Gmail Android compose and prefill a compose fallback',async({page})=>{
+test('public research profiles generate a browsable Gmail Android compose intent',async({page})=>{
   await page.addInitScript(()=>{
     Object.defineProperty(navigator,'userAgent',{configurable:true,get:()=> 'Mozilla/5.0 (Linux; Android 16; Pixel 8) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36'})
   })
@@ -233,21 +233,18 @@ test('public research profiles target Gmail Android compose and prefill a compos
   const draftLink=researchDirectory.getByRole('link',{name:'Draft a message to Meera Shah'})
   const draftHref=await draftLink.getAttribute('href')
   expect(draftHref).toMatch(/^intent:meera\.public%40gmail\.com\?/)
-  expect(draftHref).toContain('action=android.intent.action.SENDTO')
+  expect(draftHref).toContain('action=android.intent.action.VIEW')
+  expect(draftHref).toContain('category=android.intent.category.BROWSABLE')
   expect(draftHref).toContain('scheme=mailto')
   expect(draftHref).toContain('package=com.google.android.gm')
-  const [intentData,intentExtras]=draftHref!.split('#Intent;')
+  expect(draftHref).not.toContain('browser_fallback_url')
+  const [intentData]=draftHref!.split('#Intent;')
   const [recipient,query]=intentData!.slice('intent:'.length).split('?')
   expect(decodeURIComponent(recipient!)).toBe('meera.public@gmail.com')
   const draftParams=new URLSearchParams(query)
   expect(draftParams.get('subject')).toContain('Frontend Engineer')
   expect(draftParams.get('body')).toContain('[Your Name]')
   expect(draftParams.get('body')).toContain('[Your Skills]')
-  const fallbackMatch=intentExtras!.match(/S\.browser_fallback_url=([^;]+)/)
-  expect(fallbackMatch).not.toBeNull()
-  const fallbackUrl=new URL(decodeURIComponent(fallbackMatch![1]!))
-  expect(fallbackUrl.searchParams.get('view')).toBe('cm')
-  expect(fallbackUrl.searchParams.get('to')).toBe('meera.public@gmail.com')
 })
 test('admin job management publishes, searches, edits and deletes database records',async({page,browser})=>{
   await signInAdmin(page)
