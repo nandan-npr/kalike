@@ -3,7 +3,9 @@ plugins {
 }
 
 def webAppUrl = (project.findProperty("webAppUrl") ?: "https://kalike-rouge.vercel.app").toString()
-def escapedWebAppUrl = webAppUrl.replace("\\", "\\\\").replace('"', '\\"')
+if (!webAppUrl.startsWith("https://")) {
+    throw new GradleException("KALIKE webAppUrl must use HTTPS.")
+}
 
 android {
     namespace "com.kalike.app"
@@ -16,7 +18,7 @@ android {
         versionCode 1
         versionName "1.0.0"
 
-        buildConfigField "String", "WEB_APP_URL", "\"\${escapedWebAppUrl}\""
+        buildConfigField "String", "WEB_APP_URL", '"' + webAppUrl + '"'
     }
 
     buildFeatures {
