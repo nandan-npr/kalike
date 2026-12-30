@@ -108,10 +108,11 @@ $env:BASE_URL = "https://YOUR-STAGING-DEPLOYMENT"
 $env:K6_REGISTRATION_DOMAIN = "example.test"
 $env:K6_REGISTER_PASSWORD = "YOUR-STAGING-TEST-PASSWORD"
 $env:K6_MAX_VUS = "100"
+$env:K6_STAGING_CONFIRMATION = "YES - STAGING ONLY"
 k6 run .\\k6\\kalike-registration.js
 ```
 
-Use a domain reserved for testing; the registration flow does not need SMTP. The script creates new student records in the staging database. Clean them up after reviewing the results.
+Use a reserved `.test` or `.example` email domain; the script refuses other domains, known production hosts and runs without the explicit staging confirmation. It also checks API and database readiness before generating registrations. The registration flow does not need SMTP. The script creates new student records in the staging database. Clean them up after reviewing the results.
 
 ## Test pass criteria
 
