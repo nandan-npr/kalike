@@ -1,17 +1,10 @@
 import { ApiError, api, apiRequest } from './api'
+import { getOfflineLearningOverview, getOfflineStudyOverview, getOfflineStudyTarget, getOfflineCatalog, saveOfflineLearningOverview, saveOfflineStudyOverview, saveOfflineStudyTarget, saveOfflineCatalog } from './offline'
 import { prefetchApiQuery } from './useApiQuery'
 
 type RoadmapPayload = { detail: unknown; progress: unknown }
-type StudentRouteData =
-  | { overview: unknown }
-  | { dailyTargetMinutes: number; todaySeconds: number; todayMinutes: number; todaySessions: unknown[] }
-  | unknown[]
-  | { jobs: unknown[]; pages: number }
-  | { records: unknown[]; pages: number; total: number }
-  | { leads: unknown[]; pages: number; total: number }
-  | { profile: unknown; resume: unknown }
-
 type PageLoader = () => Promise<unknown>
+type StudyOverview = { dailyTargetMinutes: number; todaySeconds: number; todayMinutes: number; todaySessions: unknown[] }
 
 const studentPageLoaders: Record<string, PageLoader> = {
   '/app/my-learning': () => import('../pages/StudentLearningPage'),
@@ -39,18 +32,54 @@ export function preloadStudentRoute(pathname: string) {
 
 export function preloadStudentRouteData(pathname: string, userId: string) {
   if (pathname === '/app/my-learning') {
-    prefetchApiQuery('student:' + userId + ':progress-overview', async () =>
-      (await apiRequest<unknown>('/progress/overview')).data, 20_000)
+    prefetchApiQuery('student:' + userId + ':progress-overview', async () => {
+      try {
+        const result = (await apiRequest<unknown>('/progress/overview')).data
+        await saveOfflineLearningOverview(userId, result)
+        return result
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 0) {
+          const cached = await getOfflineLearningOverview(userId)
+          if (cached) return cached
+        }
+        throw error
+      }
+    }, 20_000)
     return
   }
   if (pathname === '/app/study-planner') {
-    prefetchApiQuery('student:' + userId + ':study-overview', async () =>
-      (await apiRequest<StudentRouteData>('/study/overview')).data, 15_000)
+    prefetchApiQuery('student:' + userId + ':study-overview', async () => {
+      try {
+        const result = (await apiRequest<StudyOverview>('/study/overview')).data
+        await saveOfflineStudyOverview(userId, result)
+        await saveOfflineStudyTarget(userId, result.dailyTargetMinutes, false)
+        return result
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 0) {
+          const cached = await getOfflineStudyOverview(userId)
+          const target = await getOfflineStudyTarget(userId)
+          if (cached) return cached as StudyOverview
+          if (target) return { dailyTargetMinutes: target.minutes, todaySeconds: 0, todayMinutes: 0, todaySessions: [] }
+        }
+        throw error
+      }
+    }, 15_000)
     return
   }
   if (pathname === '/app/roadmaps') {
-    prefetchApiQuery('catalog:roadmaps', async () =>
-      (await apiRequest<unknown[]>('/roadmaps?limit=100')).data, 5 * 60_000)
+    prefetchApiQuery('catalog:roadmaps:' + userId, async () => {
+      try {
+        const result = (await apiRequest<unknown[]>('/roadmaps?limit=100')).data
+        await saveOfflineCatalog(userId, result as Parameters<typeof saveOfflineCatalog>[1])
+        return result
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 0) {
+          const cached = await getOfflineCatalog(userId)
+          if (cached) return cached
+        }
+        throw error
+      }
+    }, 5 * 60_000)
     return
   }
   if (pathname === '/app/careers') {

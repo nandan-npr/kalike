@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, Clock3, Pause, Play, RotateCcw, Target, Timer } from 'lucide-react'
 import { BackendNotice, PageTitle } from '../components/Common'
-import { apiRequest } from '../lib/api'
+import { apiRequest, ApiError } from '../lib/api'
+import { getOfflineStudyOverview, getOfflineStudyTarget, getQueuedStudySessions, saveOfflineStudyOverview, saveOfflineStudyTarget, saveQueuedStudySession } from '../lib/offline'
 import { useApiQuery } from '../lib/useApiQuery'
 import { useAuth } from '../lib/authContext'
 
@@ -18,19 +19,21 @@ type SavedTimer = {
   elapsedSeconds: number
   runningSince: number | null
   idempotencyKey?: string
+  userId: string
   completedDurationSeconds?: number
 }
 
-const timerStorageKey = 'kalike.study-planner.active-session'
+const timerStorageKey = (userId: string) => 'kalike.study-planner.active-session:' + userId
 const sessionChoices = [15, 25, 45]
 const goalChoices = [15, 30, 45, 60, 90, 120]
 
-function restoreTimer() {
+function restoreTimer(userId: string) {
+  if (!userId) return null
   try {
-    const raw = window.sessionStorage.getItem(timerStorageKey)
+    const raw = window.localStorage.getItem(timerStorageKey(userId)) ?? window.sessionStorage.getItem(timerStorageKey(userId))
     if (!raw) return null
     const saved = JSON.parse(raw) as SavedTimer
-    if (!Number.isInteger(saved.durationSeconds) || saved.durationSeconds < 60 ||
+    if (saved.userId !== userId || !Number.isInteger(saved.durationSeconds) || saved.durationSeconds < 60 ||
       !Number.isFinite(saved.elapsedSeconds) || saved.elapsedSeconds < 0) return null
     const pendingDuration=saved.completedDurationSeconds
     const elapsedSeconds = saved.elapsedSeconds + (saved.runningSince ? Math.floor((Date.now() - saved.runningSince) / 1000) : 0)
@@ -53,9 +56,16 @@ function createSessionKey() {
   return window.crypto?.randomUUID?.() ?? `kalike-${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
-function writeTimerSnapshot(durationSeconds: number, elapsedSeconds: number, runningSince: number | null, idempotencyKey: string, completedDurationSeconds?: number) {
+function clearTimerSnapshot(userId: string) {
+  if (!userId) return
+  window.localStorage.removeItem(timerStorageKey(userId))
+  window.sessionStorage.removeItem(timerStorageKey(userId))
+}
+
+function writeTimerSnapshot(userId: string, durationSeconds: number, elapsedSeconds: number, runningSince: number | null, idempotencyKey: string, completedDurationSeconds?: number) {
+  if (!userId) return
   try {
-    window.sessionStorage.setItem(timerStorageKey, JSON.stringify({ durationSeconds, elapsedSeconds, runningSince, idempotencyKey, completedDurationSeconds } satisfies SavedTimer))
+    window.localStorage.setItem(timerStorageKey(userId), JSON.stringify({ userId, durationSeconds, elapsedSeconds, runningSince, idempotencyKey, completedDurationSeconds } satisfies SavedTimer))
   } catch {
     // The timer still works when browser storage is unavailable.
   }
@@ -81,7 +91,7 @@ function formatSessionTime(value: string) {
 
 export default function StudyPlannerPage() {
   const {user}=useAuth()
-  const [initialTimer] = useState(() => restoreTimer())
+  const [initialTimer] = useState(() => restoreTimer(user?.id ?? ''))
   const [actionError, setActionError] = useState('')
   const [notice, setNotice] = useState('')
   const [targetSaving, setTargetSaving] = useState(false)
@@ -95,10 +105,40 @@ export default function StudyPlannerPage() {
   const sessionKeyRef = useRef(initialTimer?.idempotencyKey ?? '')
   const [pendingSessionDuration, setPendingSessionDuration] = useState(initialTimer?.pendingSessionDuration ?? 0)
   const overviewQuery=useApiQuery<StudyOverview>(
-    `student:${user?.id??'unknown'}:study-overview`,
-    async()=> (await apiRequest<StudyOverview>('/study/overview')).data,
+    'student:'+user?.id+':study-overview',
+    async()=>{
+      try{
+        const data=(await apiRequest<StudyOverview>('/study/overview')).data
+        if(user?.id){
+          await saveOfflineStudyOverview(user.id,data)
+          await saveOfflineStudyTarget(user.id,data.dailyTargetMinutes,false)
+        }
+        return data
+      }catch(error){
+        if(error instanceof ApiError&&error.status===0&&user?.id){
+          const cached=await getOfflineStudyOverview(user.id) as StudyOverview|null
+          const target=await getOfflineStudyTarget(user.id)
+          const pending=await getQueuedStudySessions(user.id)
+          if(cached||target||pending.length){
+            const base=cached??{dailyTargetMinutes:target?.minutes??60,todaySeconds:0,todayMinutes:0,todaySessions:[]}
+            const todayKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date())
+            const todaysPending=pending.filter((session)=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date(session.completedAt))===todayKey)
+            const pendingSeconds=todaysPending.reduce((total,session)=>total+session.durationSeconds,0)
+            return {
+              ...base,
+              dailyTargetMinutes:target?.minutes??base.dailyTargetMinutes,
+              todaySeconds:base.todaySeconds+pendingSeconds,
+              todayMinutes:Math.floor((base.todaySeconds+pendingSeconds)/60),
+              todaySessions:[...todaysPending.map(({durationSeconds,completedAt})=>({durationSeconds,completedAt})),...base.todaySessions].sort((a,b)=>Date.parse(b.completedAt)-Date.parse(a.completedAt)),
+            }
+          }
+        }
+        throw error
+      }
+    },
     {enabled:Boolean(user?.id),staleTimeMs:15_000},
   )
+  const { refetch: refetchOverview, setData: setOverviewData } = overviewQuery
   const overview=overviewQuery.data??null
   const loading=overviewQuery.isLoading
   const error=actionError||overviewQuery.error?.message||''
@@ -118,21 +158,64 @@ export default function StudyPlannerPage() {
 
   const recordSession = useCallback(async (durationSeconds: number, idempotencyKey: string) => {
     setIsActive(false)
+    const saveForLater = async () => {
+      if (!user?.id) throw new Error('Your session is not linked to a signed-in student.')
+      const completedAt = new Date().toISOString()
+      await saveQueuedStudySession(user.id, idempotencyKey, durationSeconds, completedAt)
+      clearTimerSnapshot(user?.id ?? '')
+      sessionKeyRef.current = ''
+      setPendingSessionDuration(0)
+      setActionError('')
+      setNotice('Your focus session is saved on this device. It will sync when internet returns.')
+      setOverviewData((current) => {
+        const base = current ?? { dailyTargetMinutes: 60, todaySeconds: 0, todayMinutes: 0, todaySessions: [] }
+        const todaySeconds = base.todaySeconds + durationSeconds
+        return {
+          ...base,
+          todaySeconds,
+          todayMinutes: Math.floor(todaySeconds / 60),
+          todaySessions: [{ durationSeconds, completedAt }, ...base.todaySessions],
+        }
+      })
+    }
+
+    if (!navigator.onLine) {
+      try {
+        await saveForLater()
+        return true
+      } catch (failure) {
+        setPendingSessionDuration(durationSeconds)
+        setActionError(failure instanceof Error ? failure.message : 'Your session could not be saved on this device.')
+        return false
+      }
+    }
+
     try {
       await apiRequest('/study/sessions', { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, body: { durationSeconds } })
-      window.sessionStorage.removeItem(timerStorageKey)
+      clearTimerSnapshot(user?.id ?? '')
       sessionKeyRef.current = ''
       setPendingSessionDuration(0)
       setActionError('')
       setNotice('Well done. Your focus time has been added to today.')
-      void overviewQuery.refetch().catch(()=>undefined)
+      void refetchOverview().catch(()=>undefined)
       return true
     } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 0) {
+        try {
+          await saveForLater()
+          return true
+        } catch (storageFailure) {
+          setPendingSessionDuration(durationSeconds)
+          setActionError(storageFailure instanceof Error ? storageFailure.message : 'Your session could not be saved on this device.')
+          return false
+        }
+      }
       setPendingSessionDuration(durationSeconds)
+      writeTimerSnapshot(user?.id ?? '', selectedMinutes * 60, elapsedBeforeRef.current, null, idempotencyKey, durationSeconds)
       setActionError(failure instanceof Error ? failure.message : 'Your session could not be saved.')
       return false
     }
-  }, [overviewQuery.refetch])
+  }, [refetchOverview, setOverviewData, selectedMinutes, user])
 
   useEffect(() => {
     if (!isActive || isRunning || (remainingSeconds > 0 && pendingSessionDuration <= 0) || savedSessionRef.current) return
@@ -156,7 +239,7 @@ export default function StudyPlannerPage() {
     setIsRunning(true)
     setNotice('')
     setActionError('')
-    writeTimerSnapshot(selectedMinutes * 60, elapsedBeforeRef.current, startedAtRef.current, sessionKeyRef.current)
+    writeTimerSnapshot(user?.id ?? '', selectedMinutes * 60, elapsedBeforeRef.current, startedAtRef.current, sessionKeyRef.current)
   }
 
   const pause = () => {
@@ -164,7 +247,7 @@ export default function StudyPlannerPage() {
     elapsedBeforeRef.current = Math.min(selectedMinutes * 60, elapsed)
     setRemainingSeconds(Math.max(0, selectedMinutes * 60 - elapsedBeforeRef.current))
     setIsRunning(false)
-    writeTimerSnapshot(selectedMinutes * 60, elapsedBeforeRef.current, null, sessionKeyRef.current)
+    writeTimerSnapshot(user?.id ?? '', selectedMinutes * 60, elapsedBeforeRef.current, null, sessionKeyRef.current)
   }
 
   const finishEarly = () => {
@@ -175,11 +258,11 @@ export default function StudyPlannerPage() {
       savedSessionRef.current = true
       const idempotencyKey = sessionKeyRef.current || createSessionKey()
       sessionKeyRef.current = idempotencyKey
-      writeTimerSnapshot(selectedMinutes * 60, elapsed, null, idempotencyKey, elapsed)
+      writeTimerSnapshot(user?.id ?? '', selectedMinutes * 60, elapsed, null, idempotencyKey, elapsed)
       setPendingSessionDuration(elapsed)
       void recordSession(elapsed, idempotencyKey)
     } else {
-      window.sessionStorage.removeItem(timerStorageKey)
+      clearTimerSnapshot(user?.id ?? '')
       sessionKeyRef.current = ''
       setNotice('A session is recorded after at least one focused minute.')
     }
@@ -191,7 +274,7 @@ export default function StudyPlannerPage() {
     elapsedBeforeRef.current = 0
     savedSessionRef.current = false
     setRemainingSeconds(selectedMinutes * 60)
-    window.sessionStorage.removeItem(timerStorageKey)
+    clearTimerSnapshot(user?.id ?? '')
     sessionKeyRef.current = ''
     setPendingSessionDuration(0)
     setNotice('')
@@ -205,13 +288,27 @@ export default function StudyPlannerPage() {
   }
 
   const saveTarget = async (minutes: number) => {
+    if (!user?.id) return
     setTargetSaving(true)
     setActionError('')
     try {
+      if (!navigator.onLine) {
+        await saveOfflineStudyTarget(user.id, minutes, true)
+        setOverviewData((current) => current ? { ...current, dailyTargetMinutes: minutes } : current)
+        setNotice('Your daily goal is saved on this device and will sync when internet returns.')
+        return
+      }
       await apiRequest('/study/target', { method: 'PUT', body: { dailyTargetMinutes: minutes } })
-      overviewQuery.setData((current) => current ? { ...current, dailyTargetMinutes: minutes } : current)
+      await saveOfflineStudyTarget(user.id, minutes, false)
+      setOverviewData((current) => current ? { ...current, dailyTargetMinutes: minutes } : current)
     } catch (failure) {
-      setActionError(failure instanceof Error ? failure.message : 'Your daily goal could not be saved.')
+      if (failure instanceof ApiError && failure.status === 0) {
+        await saveOfflineStudyTarget(user.id, minutes, true)
+        setOverviewData((current) => current ? { ...current, dailyTargetMinutes: minutes } : current)
+        setNotice('Your daily goal is saved on this device and will sync when internet returns.')
+      } else {
+        setActionError(failure instanceof Error ? failure.message : 'Your daily goal could not be saved.')
+      }
     } finally {
       setTargetSaving(false)
     }

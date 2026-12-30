@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Background, BackgroundVariant, Controls, Handle, MarkerType, MiniMap, Position, ReactFlow, useEdgesState, useNodesState } from '@xyflow/react'
 import type { Edge, Node, NodeProps, NodeTypes } from '@xyflow/react'
-import { ArrowLeft, ArrowUpRight, BookOpen, Bookmark, BookmarkCheck, ChevronDown, ChevronRight, PanelRightClose, Search, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, BookOpen, Bookmark, BookmarkCheck, Check, ChevronDown, ChevronRight, Download, PanelRightClose, Search, X } from 'lucide-react'
 import { BackendNotice, ProgressBadge } from '../components/Common'
-import { api } from '../lib/api'
+import { api, ApiError } from '../lib/api'
+import { getOfflineRoadmap, isRoadmapSavedOffline, saveOfflineRoadmap } from '../lib/offline'
 import { invalidateApiQueryCache, useApiQuery } from '../lib/useApiQuery'
 import { useAuth } from '../lib/authContext'
 import { progressOptions, useProgressStore } from '../lib/progress'
@@ -21,7 +22,7 @@ type RoadmapData={slug:string;title:string;description:string;category:string;ki
 type ProgressData={roadmapSlug:string;entries:{topicId:string;status:ProgressStatus;updatedAt:string|null}[];completed:number;total:number;percentage:number;isSaved?:boolean}
 
 function RoadmapNode({data}:NodeProps<FlowNode>){
-  return <div role="button" tabIndex={0} aria-label={`Open ${data.title}`} onClick={data.onOpen} onKeyDown={(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();data.onOpen()}}} className={`flow-node ${data.special?'flow-branch':''} ${data.selected?'flow-selected':''} ${data.status?`flow-status-${data.status}`:''}`}>
+  return <div role="button" tabIndex={0} aria-label={'Open '+data.title} onClick={data.onOpen} onKeyDown={(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();data.onOpen()}}} className={'flow-node '+(data.special?'flow-branch ':' ')+(data.selected?'flow-selected ':' ')+(data.status?'flow-status-'+data.status:'')}>
     <Handle type="target" position={Position.Left} className="flow-handle" />
     <div className="flow-node-content"><span className="flow-node-kicker">{data.special?'ROADMAP BRANCH':data.step===0?'START HERE':'LEARNING TOPIC'}</span><b>{data.title}</b><small>{data.summary}</small><div className="flow-node-foot">{data.special?<span>Open roadmap <ArrowUpRight size={13}/></span>:<ProgressBadge value={data.status??'locked'} />}{data.branch&&<button className="flow-expand" aria-label={data.collapsed?'Expand topic branch':'Collapse topic branch'} title={data.collapsed?'Expand branch':'Collapse branch'} onClick={(event)=>{event.stopPropagation();data.onToggle?.()}}>{data.collapsed?<ChevronRight size={15}/>:<ChevronDown size={15}/>}</button>}</div></div>
     <Handle type="source" position={Position.Right} className="flow-handle" />
@@ -43,20 +44,20 @@ function makeGraph(roadmap:RoadmapData,refs:string[],topicMap:Record<string,Topi
   refs.forEach((ref,index)=>{
     const special=ref.startsWith('path:')
     const slug=ref.slice(5)
-    const id=special?`path:${slug}`:`topic:${ref}`
+    const id=special?'path:'+slug:'topic:'+ref
     const lane=index%3,step=Math.floor(index/3)
     if(collapsed.includes(lane)&&step>0)return
     visibleIds.add(id)
     const topic=topicMap[ref]
     const branch=branches.get(slug)
-    nodes.push({id,type:'roadmap',position:{x:285+step*252,y:62+lane*207},data:{title:special?branch?.title??slug:topic?.title??ref,summary:special?branch?.description??`Open the ${slug.replaceAll('-',' ')} roadmap.`:topic?.description??'',topicId:special?undefined:ref,status:special?undefined:status[ref]??'locked',lane,step,branch:groups[lane]?.[0]?.index===index,collapsed:collapsed.includes(lane),selected:selected===ref,special,onOpen:()=>special?openTopic(`__roadmap-${slug}`):openTopic(ref),onToggle:()=>openTopic(`__toggle-${lane}`)}})
+    nodes.push({id,type:'roadmap',position:{x:285+step*252,y:62+lane*207},data:{title:special?branch?.title??slug:topic?.title??ref,summary:special?branch?.description??'Open the '+slug.replaceAll('-',' ')+' roadmap.':topic?.description??'',topicId:special?undefined:ref,status:special?undefined:status[ref]??'locked',lane,step,branch:groups[lane]?.[0]?.index===index,collapsed:collapsed.includes(lane),selected:selected===ref,special,onOpen:()=>special?openTopic('__roadmap-'+slug):openTopic(ref),onToggle:()=>openTopic('__toggle-'+lane)}})
   })
   const edges:Edge[]=roadmap.connections.flatMap((connection)=>{
-    const resolve=(ref:string)=>ref==='root'?'roadmap-start':ref.startsWith('path:')?`path:${ref.slice(5)}`:`topic:${ref}`
+    const resolve=(ref:string)=>ref==='root'?'roadmap-start':ref.startsWith('path:')?'path:'+ref.slice(5):'topic:'+ref
     const source=resolve(connection.sourceRef),target=resolve(connection.targetRef)
     if(!visibleIds.has(source)||!visibleIds.has(target))return []
     const prerequisite=connection.relation==='prerequisite'
-    return [{id:`${connection.relation}-${source}-${target}`,source,target,type:'smoothstep',...(prerequisite?{label:'prerequisite',labelStyle:{fontSize:9,fill:'#8b7767'},labelBgStyle:{fill:'#fffdf8',fillOpacity:.9}}:{}),markerEnd:{type:MarkerType.ArrowClosed,color:prerequisite?'#b79876':'#c43425'},style:{stroke:prerequisite?'#c8b7a5':'#c88d52',strokeWidth:1.5,...(prerequisite?{strokeDasharray:'5 4'}:{})}}]
+    return [{id:connection.relation+'-'+source+'-'+target,source,target,type:'smoothstep',...(prerequisite?{label:'prerequisite',labelStyle:{fontSize:9,fill:'#8b7767'},labelBgStyle:{fill:'#fffdf8',fillOpacity:.9}}:{}),markerEnd:{type:MarkerType.ArrowClosed,color:prerequisite?'#b79876':'#c43425'},style:{stroke:prerequisite?'#c8b7a5':'#c88d52',strokeWidth:1.5,...(prerequisite?{strokeDasharray:'5 4'}:{})}}]
   })
   return {nodes,edges}
 }
@@ -67,7 +68,7 @@ function getYouTubeEmbedUrl(rawUrl:string):string|null{
     const host=url.hostname.toLowerCase()
     const id=host==='youtu.be'?url.pathname.split('/').filter(Boolean)[0]:url.searchParams.get('v')??url.pathname.match(/\/embed\/([^/]+)/)?.[1]
     if(!id||!/^[a-zA-Z0-9_-]{11}$/.test(id))return null
-    return 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0'
+    return 'https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0'
   }catch{return null}
 }
 
@@ -78,13 +79,14 @@ function TopicPanel({topic,close,status,onStatus,saving,error}:{topic:Topic;clos
   const embedUrl=recommendedVideo?getYouTubeEmbedUrl(recommendedVideo.url):null
   const docs=topic.docs.slice(0,2)
   const practice=topic.tutorials.slice(0,2)
-  return <aside className="topic-panel" aria-label={topic.title + ' learning guide'}>
+  return <aside className="topic-panel" aria-label={topic.title+' learning guide'}>
     <div className="topic-panel-head">
       <div><span className="eyebrow">YOUR LEARNING GUIDE</span><h2>{topic.title}</h2></div>
       <button className="icon-button" onClick={close} aria-label="Close topic details"><PanelRightClose size={19}/></button>
     </div>
     <p className="topic-intro">{topic.description}</p>
-    <label className="field status-select"><span>Your progress</span><select disabled={saving} value={status} onChange={(event)=>onStatus(event.target.value as ProgressStatus)} aria-label={topic.title + ' progress status'}>{progressOptions.map((option)=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+    {!navigator.onLine&&<div className="offline-learning-note">You are offline. This saved lesson, its notes, exercises and project guidance are available. Streaming videos and external links need internet.</div>}
+    <label className="field status-select"><span>Your progress</span><select disabled={saving} value={status} onChange={(event)=>onStatus(event.target.value as ProgressStatus)} aria-label={topic.title+' progress status'}>{progressOptions.map((option)=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
     {saving&&<p className="field-hint">Saving your status…</p>}{error&&<BackendNotice>{error}</BackendNotice>}
     <div className="learning-guide-heading"><div><span className="eyebrow">FOLLOW THESE STEPS IN ORDER</span><h3>Learn this topic</h3></div><span className="learning-guide-time">Watch · Read · Practice · Build</span></div>
     <div className="learning-step">
@@ -131,14 +133,30 @@ export default function RoadmapDetailPage(){
   const [progressError,setProgressError]=useState('')
   const [savingRoadmap,setSavingRoadmap]=useState(false)
   const [saveError,setSaveError]=useState('')
+  const [savingOffline,setSavingOffline]=useState(false)
+  const [offlineSavedKey,setOfflineSavedKey]=useState('')
+  const offlineKey=(user?.id??'')+':'+roadmapId
+  const offlineSaved=offlineSavedKey===offlineKey
+  const [offlineSaveError,setOfflineSaveError]=useState('')
   const roadmapQuery=useApiQuery<{detail:RoadmapData;progress:ProgressData}>(
-    `student:${user?.id??'unknown'}:roadmap:${roadmapId}`,
+    'student:'+user?.id+':roadmap:'+roadmapId,
     async()=>{
-      const [detail,progress]=await Promise.all([
-        api<RoadmapData>(`/roadmaps/${encodeURIComponent(roadmapId)}`),
-        api<ProgressData>(`/progress/roadmaps/${encodeURIComponent(roadmapId)}`),
-      ])
-      return {detail,progress}
+      try{
+        const [detail,progress]=await Promise.all([
+          api<RoadmapData>('/roadmaps/'+encodeURIComponent(roadmapId)),
+          api<ProgressData>('/progress/roadmaps/'+encodeURIComponent(roadmapId)),
+        ])
+        if(user?.id&&await isRoadmapSavedOffline(user.id,roadmapId)){
+          await saveOfflineRoadmap(user.id,roadmapId,detail,progress)
+        }
+        return {detail,progress}
+      }catch(error){
+        if(error instanceof ApiError&&error.status===0&&user?.id){
+          const cached=await getOfflineRoadmap(user.id,roadmapId)
+          if(cached)return cached as {detail:RoadmapData;progress:ProgressData}
+        }
+        throw error
+      }
     },
     {enabled:Boolean(user?.id&&roadmapId),staleTimeMs:60_000},
   )
@@ -151,7 +169,7 @@ export default function RoadmapDetailPage(){
   const setSelected=(topicId:string|null)=>setSelection({roadmapId,topicId})
   const openTopic=useCallback((id:string)=>{
     if(id.startsWith('__toggle-')){toggleBranch(Number(id.slice(9)));return}
-    if(id.startsWith('__roadmap-')){navigate(`/app/roadmaps/${id.slice(10)}`);return}
+    if(id.startsWith('__roadmap-')){navigate('/app/roadmaps/'+id.slice(10));return}
     setSelection({roadmapId,topicId:id})
   },[navigate,toggleBranch,roadmapId])
 
@@ -161,7 +179,7 @@ export default function RoadmapDetailPage(){
     ...savedStatus,
   }) as Record<string,ProgressStatus>,[progress?.entries,savedStatus])
   const topicMap=useMemo(()=>Object.fromEntries((data?.entries??[]).filter((entry):entry is Extract<ApiEntry,{kind:'topic'}>=>entry.kind==='topic'&&Boolean(entry.topic)).map((entry)=>[entry.canonicalId,toTopic(entry.topic!)])),[data])
-  const refs=useMemo(()=>data?.entries.map((entry)=>entry.kind==='topic'?entry.canonicalId:`path:${entry.slug}`)??[],[data])
+  const refs=useMemo(()=>data?.entries.map((entry)=>entry.kind==='topic'?entry.canonicalId:'path:'+entry.slug)??[],[data])
   const graph=useMemo(()=>data?makeGraph(data,refs,topicMap,status,selected,openTopic,collapsed):{nodes:[],edges:[]},[data,refs,topicMap,status,selected,openTopic,collapsed])
   const [nodes,setNodes,onNodesChange]=useNodesState<FlowNode>(graph.nodes)
   const [edges,setEdges,onEdgesChange]=useEdgesState<Edge>(graph.edges)
@@ -172,18 +190,36 @@ export default function RoadmapDetailPage(){
   const titleForBranch=(slug:string)=>{const branch=data?.entries.find((entry)=>entry.kind==='roadmap'&&entry.slug===slug);return branch?.kind==='roadmap'?branch.title:slug}
   const matching=refs.filter((id)=>id.toLowerCase().includes(search.toLowerCase())||(id.startsWith('path:')?titleForBranch(id.slice(5)).toLowerCase().includes(search.toLowerCase()):(topicMap[id]?.title.toLowerCase().includes(search.toLowerCase())??false)))
   const fitViewOptions={padding:.18,minZoom:.15,maxZoom:1.5}
+
+  useEffect(()=>{
+    let active=true
+    if(user?.id&&roadmapId)void isRoadmapSavedOffline(user.id,roadmapId).then((value)=>{if(active)setOfflineSavedKey(value?offlineKey:'')}).catch(()=>undefined)
+    return ()=>{active=false}
+  },[user?.id,roadmapId,offlineKey])
+
+  const saveForOffline=async()=>{
+    if(!user?.id||!data||!progress)return
+    setSavingOffline(true);setOfflineSaveError('')
+    try{
+      await saveOfflineRoadmap(user.id,roadmapId,data,progress)
+      setOfflineSavedKey(offlineKey)
+    }catch(error){
+      setOfflineSaveError(error instanceof Error?error.message:'This roadmap could not be saved on the device.')
+    }finally{setSavingOffline(false)}
+  }
+
   const changeStatus=async(topicId:string,value:ProgressStatus)=>{
     setSaving(true)
     setProgressError('')
     try{
-      await setStatus(topicId,value,roadmapId)
-      roadmapQuery.setData((current)=>{
-        if(!current)return current
+      await setStatus(topicId,value,roadmapId,user?.id??'')
+      const current=roadmapQuery.data
+      if(current){
         const entries=current.progress.entries.map((entry)=>entry.topicId===topicId
           ?{...entry,status:value,updatedAt:new Date().toISOString()}
           :entry)
         const completed=entries.filter((entry)=>entry.status==='completed').length
-        return {
+        const updated={
           ...current,
           progress:{
             ...current.progress,
@@ -193,20 +229,24 @@ export default function RoadmapDetailPage(){
             isSaved:true,
           },
         }
-      })
-      invalidateApiQueryCache(`student:${user?.id??'unknown'}:progress-overview`)
+        roadmapQuery.setData(updated)
+        if(offlineSaved&&user?.id){
+          await saveOfflineRoadmap(user.id,roadmapId,updated.detail,updated.progress)
+        }
+      }
+      invalidateApiQueryCache('student:'+user?.id+':progress-overview')
     }catch(error){
       setProgressError(error instanceof Error?error.message:'Progress could not be saved.')
     }finally{
       setSaving(false)
     }
   }
-  const toggleSaved=async()=>{setSavingRoadmap(true);setSaveError('');try{await api('/progress/roadmaps/'+encodeURIComponent(roadmapId),{method:isSaved?'DELETE':'POST'});roadmapQuery.setData((current)=>current?{...current,progress:{...current.progress,isSaved:!isSaved}}:current);invalidateApiQueryCache(`student:${user?.id??'unknown'}:progress-overview`)}catch(error){setSaveError(error instanceof Error?error.message:'Roadmap could not be updated.')}finally{setSavingRoadmap(false)}}
+  const toggleSaved=async()=>{setSavingRoadmap(true);setSaveError('');try{await api('/progress/roadmaps/'+encodeURIComponent(roadmapId),{method:isSaved?'DELETE':'POST'});roadmapQuery.setData((current)=>current?{...current,progress:{...current.progress,isSaved:!isSaved}}:current);invalidateApiQueryCache('student:'+user?.id+':progress-overview')}catch(error){setSaveError(error instanceof Error?error.message:'Roadmap could not be updated.')}finally{setSavingRoadmap(false)}}
 
   if(loading)return <div className="loading-page" role="status">Loading roadmap…</div>
   if(!data)return <div className="not-found inside-workspace"><span className="eyebrow">Roadmap unavailable</span><h1>{currentError?'This learning path could not be loaded.':'That learning path isn’t available.'}</h1>{currentError&&<BackendNotice>{currentError}</BackendNotice>}<Link to="/app/roadmaps" className="button button-primary">Back to roadmaps</Link></div>
-  return <div className="roadmap-detail-page"><div className="roadmap-detail-header"><div className="roadmap-breadcrumb"><Link to="/app/roadmaps"><ArrowLeft size={16}/> Roadmaps</Link><span>/</span><span>{data.title}</span></div><div className="roadmap-title-row"><div><span className="eyebrow">{data.kind==='career'?'CAREER ROADMAP':'SKILL ROADMAP'} · {topicRefs.length} TOPICS</span><h1>{data.title}</h1><p>{data.description}</p></div><div className="roadmap-progress-summary"><span>Progress in this roadmap</span><b>{completed} of {topicRefs.length} completed</b><button type="button" className={`button button-outline button-small roadmap-save-button ${isSaved?'saved':''}`} disabled={savingRoadmap} onClick={()=>void toggleSaved()}>{isSaved?<BookmarkCheck size={14}/>:<Bookmark size={14}/>} {savingRoadmap?'Saving…':isSaved?'In My Learning':'Add to My Learning'}</button>{saveError&&<small className="roadmap-save-error">{saveError}</small>}</div></div><div className="roadmap-tools"><label className="search-field"><Search size={17}/><input aria-label="Search topics in roadmap" value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="Find a topic in this roadmap…"/>{search&&<button aria-label="Clear topic search" onClick={()=>setSearch('')}><X size={16}/></button>}</label><span className="canvas-hint"><BookOpen size={15}/> Fixed roadmap layout · select a topic to open its learning guide</span></div>{search&&<div className="search-results"><span>{matching.length} matching topics:</span>{matching.slice(0,8).map((id)=><button key={id} onClick={()=>id.startsWith('path:')?navigate(`/app/roadmaps/${id.slice(5)}`):setSelected(id)}>{id.startsWith('path:')?titleForBranch(id.slice(5)):topicMap[id]?.title??id}</button>)}</div>}</div>
-    <div className={`roadmap-workbench ${selectedTopic?'with-topic-panel':''}`}><div className="roadmap-canvas" aria-label={`${data.title} interactive roadmap`}><ReactFlow key={selectedTopic?'canvas-with-panel':'canvas-full-width'} nodes={nodes} edges={edges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} nodeTypes={nodeTypes} fitView fitViewOptions={fitViewOptions} minZoom={.12} maxZoom={1.8} nodesDraggable={false} nodesConnectable={false} panOnDrag={false} panOnScroll={false} zoomOnScroll={false} zoomOnPinch={false} zoomOnDoubleClick={false} elementsSelectable proOptions={{hideAttribution:true}} defaultEdgeOptions={{type:'smoothstep'}}><Background variant={BackgroundVariant.Dots} color="#eadfce" gap={22} size={1.2}/><Controls showInteractive={false} showFitView={false} position="bottom-left"/><MiniMap pannable={false} zoomable={false} nodeColor={(node)=>{const data=node.data as FlowData;return data.special?'#e5a522':data.status==='completed'?'#57987d':data.status==='in-progress'?'#d0882f':data.status==='available'?'#b64032':'#ded6ca'}} maskColor="rgba(246,243,237,.7)" position="bottom-right"/></ReactFlow><div className="canvas-legend"><span><i className="legend-locked"/>Locked</span><span><i className="legend-available"/>Available</span><span><i className="legend-progress"/>In Progress</span><span><i className="legend-done"/>Completed</span></div></div>{selectedTopic&&<TopicPanel topic={selectedTopic} close={()=>setSelected(null)} status={status[selectedTopic.id]??'locked'} saving={saving} error={progressError} onStatus={(value)=>void changeStatus(selectedTopic.id,value)}/>}</div>
+  return <div className="roadmap-detail-page"><div className="roadmap-detail-header"><div className="roadmap-breadcrumb"><Link to="/app/roadmaps"><ArrowLeft size={16}/> Roadmaps</Link><span>/</span><span>{data.title}</span></div><div className="roadmap-title-row"><div><span className="eyebrow">{data.kind==='career'?'CAREER ROADMAP':'SKILL ROADMAP'} · {topicRefs.length} TOPICS</span><h1>{data.title}</h1><p>{data.description}</p></div><div className="roadmap-progress-summary"><span>Progress in this roadmap</span><b>{completed} of {topicRefs.length} completed</b><div className="offline-roadmap-actions"><button type="button" className="button button-outline button-small" disabled={savingOffline||offlineSaved} onClick={()=>void saveForOffline()}>{offlineSaved?<><Check size={14}/> Saved offline</>:<><Download size={14}/> {savingOffline?'Saving…':'Save for offline'}</>}</button>{offlineSaveError&&<small className="roadmap-save-error">{offlineSaveError}</small>}</div><button type="button" className={'button button-outline button-small roadmap-save-button '+(isSaved?'saved':'')} disabled={savingRoadmap||!navigator.onLine} onClick={()=>void toggleSaved()}>{isSaved?<BookmarkCheck size={14}/>:<Bookmark size={14}/>} {savingRoadmap?'Saving…':isSaved?'In My Learning':'Add to My Learning'}</button>{saveError&&<small className="roadmap-save-error">{saveError}</small>}</div></div><div className="roadmap-tools"><label className="search-field"><Search size={17}/><input aria-label="Search topics in roadmap" value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="Find a topic in this roadmap…"/>{search&&<button aria-label="Clear topic search" onClick={()=>setSearch('')}><X size={16}/></button>}</label><span className="canvas-hint"><BookOpen size={15}/> Fixed roadmap layout · select a topic to open its learning guide</span></div>{search&&<div className="search-results"><span>{matching.length} matching topics:</span>{matching.slice(0,8).map((id)=><button key={id} onClick={()=>id.startsWith('path:')?navigate('/app/roadmaps/'+id.slice(5)):setSelected(id)}>{id.startsWith('path:')?titleForBranch(id.slice(5)):topicMap[id]?.title??id}</button>)}</div>}</div>
+    <div className={'roadmap-workbench '+(selectedTopic?'with-topic-panel':'')}><div className="roadmap-canvas" aria-label={data.title+' interactive roadmap'}><ReactFlow key={selectedTopic?'canvas-with-panel':'canvas-full-width'} nodes={nodes} edges={edges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} nodeTypes={nodeTypes} fitView fitViewOptions={fitViewOptions} minZoom={.12} maxZoom={1.8} nodesDraggable={false} nodesConnectable={false} panOnDrag={false} panOnScroll={false} zoomOnScroll={false} zoomOnPinch={false} zoomOnDoubleClick={false} elementsSelectable proOptions={{hideAttribution:true}} defaultEdgeOptions={{type:'smoothstep'}}><Background variant={BackgroundVariant.Dots} color="#eadfce" gap={22} size={1.2}/><Controls showInteractive={false} showFitView={false} position="bottom-left"/><MiniMap pannable={false} zoomable={false} nodeColor={(node)=>{const nodeData=node.data as FlowData;return nodeData.special?'#e5a522':nodeData.status==='completed'?'#57987d':nodeData.status==='in-progress'?'#d0882f':nodeData.status==='available'?'#b64032':'#ded6ca'}} maskColor="rgba(246,243,237,.7)" position="bottom-right"/></ReactFlow><div className="canvas-legend"><span><i className="legend-locked"/>Locked</span><span><i className="legend-available"/>Available</span><span><i className="legend-progress"/>In Progress</span><span><i className="legend-done"/>Completed</span></div></div>{selectedTopic&&<TopicPanel topic={selectedTopic} close={()=>setSelected(null)} status={status[selectedTopic.id]??'locked'} saving={saving} error={progressError} onStatus={(value)=>void changeStatus(selectedTopic.id,value)}/>}</div>
     <div className="roadmap-mobile-note">Select a topic card to view details. Use the map controls to zoom and pan.</div>
   </div>
 }

@@ -36,7 +36,15 @@ async function signInAdmin(page:Page){
   await expect(page).toHaveURL(/\/admin$/)
 }
 
-test('public pages load and student and admin areas require sign-in',async({page})=>{
+test('public pages load and student and admin areas require sign-in',async({page,context})=>{
+  await context.clearCookies()
+  // Intercept auth before the first page load so AuthProvider cannot restore a
+  // prior session before the test's unauthenticated state is established.
+  await page.route('**/api/v1/auth/**',async(route)=>route.fulfill({
+    status:401,
+    contentType:'application/json',
+    body:JSON.stringify({error:{code:'UNAUTHENTICATED',message:'Authentication required.'}}),
+  }))
   const publicRoutes=[['/','Your roadmap from'],['/about','Learn with direction'],['/contact','Let’s talk.'],['/signup','Create your account'],['/signin','Welcome back'],['/forgot-password','Reset your password'],['/reset-password','Choose a new password'],['/admin/login','Administrator sign in']] as const
   for(const [route,heading] of publicRoutes){await page.goto(route);await expect(page.getByRole('heading',{name:heading}).first()).toBeVisible();await expect(page).toHaveTitle(/KALIKE/)}
   await page.goto('/app/account')

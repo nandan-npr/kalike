@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "perf/**"
+      - "feat/**"
   pull_request:
     branches:
       - main
@@ -56,6 +57,15 @@ jobs:
           server/tests/api.test.ts
           server/tests/setup.ts
           src/lib/api.ts
+          src/lib/offline.ts
+          src/lib/progress.ts
+          src/lib/AuthProvider.tsx
+          src/lib/studentRoutePrefetch.ts
+          src/components/OfflineStatus.tsx
+          src/layouts/StudentLayout.tsx
+          src/pages/RoadmapsPage.tsx
+          src/pages/StudentLearningPage.tsx
+          e2e/offline.spec.ts
           src/pages/RoadmapDetailPage.tsx
           src/pages/StudyPlannerPage.tsx
           k6/kalike-capacity.js
