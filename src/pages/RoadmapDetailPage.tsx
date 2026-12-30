@@ -72,8 +72,8 @@ function getYouTubeEmbedUrl(rawUrl:string):string|null{
 }
 
 function TopicPanel({topic,close,status,onStatus,saving,error}:{topic:Topic;close:()=>void;status:ProgressStatus;onStatus:(status:ProgressStatus)=>void;saving:boolean;error:string}){
-  const [videoStarted,setVideoStarted]=useState(false)
-  useEffect(()=>setVideoStarted(false),[topic.id])
+  const [videoStartedFor,setVideoStartedFor]=useState<string|null>(null)
+  const videoStarted=videoStartedFor===topic.id
   const recommendedVideo=topic.videos[0]
   const embedUrl=recommendedVideo?getYouTubeEmbedUrl(recommendedVideo.url):null
   const docs=topic.docs.slice(0,2)
@@ -92,7 +92,7 @@ function TopicPanel({topic,close,status,onStatus,saving,error}:{topic:Topic;clos
       {recommendedVideo?<div className="recommended-video">
         <span className="recommended-video-label">RECOMMENDED VIDEO</span>
         <h4>{recommendedVideo.label}</h4>
-        {embedUrl&&videoStarted?<div className="recommended-video-player"><iframe src={embedUrl} title={recommendedVideo.label} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/></div>:<button type="button" className="recommended-video-play" disabled={!embedUrl} onClick={()=>setVideoStarted(true)}><span><i className="play-triangle" aria-hidden="true"/></span><b>{embedUrl?'Play this lesson':'Open lesson on YouTube'}</b></button>}
+        {embedUrl&&videoStarted?<div className="recommended-video-player"><iframe src={embedUrl} title={recommendedVideo.label} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/></div>:<button type="button" className="recommended-video-play" disabled={!embedUrl} onClick={()=>setVideoStartedFor(topic.id)}><span><i className="play-triangle" aria-hidden="true"/></span><b>{embedUrl?'Play this lesson':'Open lesson on YouTube'}</b></button>}
         <a className="learning-external-link" href={recommendedVideo.url} target="_blank" rel="noreferrer">Open video on YouTube <ArrowUpRight size={13}/></a>
       </div>:<p className="learning-step-empty">A video lesson is being selected for this topic.</p>}
     </div>
@@ -121,10 +121,10 @@ export default function RoadmapDetailPage(){
   const [searchParams]=useSearchParams()
   const resumeTopic=searchParams.get('topic')
   const navigate=useNavigate()
-  const status=useProgressStore((store)=>store.status)
+  const savedStatus=useProgressStore((store)=>store.status)
   const setStatus=useProgressStore((store)=>store.setStatus)
-  const hydrateProgress=useProgressStore((store)=>store.hydrate)
-  const [selected,setSelected]=useState<string|null>(null)
+  const [selection,setSelection]=useState<{roadmapId:string;topicId:string|null}>(()=>({roadmapId,topicId:resumeTopic}))
+  const selected=selection.roadmapId===roadmapId?selection.topicId:resumeTopic
   const [search,setSearch]=useState('')
   const [collapsed,setCollapsed]=useState<number[]>([])
   const [saving,setSaving]=useState(false)
@@ -148,18 +148,18 @@ export default function RoadmapDetailPage(){
   const currentError=roadmapQuery.error?.message??''
   const isSaved=Boolean(progress?.isSaved)
   const toggleBranch=useCallback((lane:number)=>setCollapsed((current)=>current.includes(lane)?current.filter((item)=>item!==lane):[...current,lane]),[])
-  const openTopic=useCallback((id:string)=>{if(id.startsWith('__toggle-')){toggleBranch(Number(id.slice(9)));return}if(id.startsWith('__roadmap-')){navigate(`/app/roadmaps/${id.slice(10)}`);return}setSelected(id)},[navigate,toggleBranch])
-
-  useEffect(()=>{
-    if(!roadmapQuery.data)return
-    const detail=roadmapQuery.data.detail
-    const savedProgress=roadmapQuery.data.progress
-    setSelected(resumeTopic&&detail.entries.some((entry)=>entry.kind==='topic'&&entry.canonicalId===resumeTopic)?resumeTopic:null)
-    setProgressError('')
-    hydrateProgress(savedProgress.entries)
-  },[roadmapQuery.data,hydrateProgress,resumeTopic])
+  const setSelected=(topicId:string|null)=>setSelection({roadmapId,topicId})
+  const openTopic=useCallback((id:string)=>{
+    if(id.startsWith('__toggle-')){toggleBranch(Number(id.slice(9)));return}
+    if(id.startsWith('__roadmap-')){navigate(`/app/roadmaps/${id.slice(10)}`);return}
+    setSelection({roadmapId,topicId:id})
+  },[navigate,toggleBranch,roadmapId])
 
   const data=roadmap
+  const status={
+    ...Object.fromEntries((progress?.entries??[]).map((entry)=>[entry.topicId,entry.status])),
+    ...savedStatus,
+  } as Record<string,ProgressStatus>
   const topicMap=useMemo(()=>Object.fromEntries((data?.entries??[]).filter((entry):entry is Extract<ApiEntry,{kind:'topic'}>=>entry.kind==='topic'&&Boolean(entry.topic)).map((entry)=>[entry.canonicalId,toTopic(entry.topic!)])),[data])
   const refs=useMemo(()=>data?.entries.map((entry)=>entry.kind==='topic'?entry.canonicalId:`path:${entry.slug}`)??[],[data])
   const graph=useMemo(()=>data?makeGraph(data,refs,topicMap,status,selected,openTopic,collapsed):{nodes:[],edges:[]},[data,refs,topicMap,status,selected,openTopic,collapsed])
