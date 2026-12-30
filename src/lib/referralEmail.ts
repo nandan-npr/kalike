@@ -91,6 +91,8 @@ export function buildResearchDraftUrl(email:string,employeeName:string,companyNa
   }
 
   const params=new URLSearchParams({subject,body})
-  const fallback=buildGmailComposeUrl(recipient,subject,body)
-  return `intent:${encodeURIComponent(recipient)}?${params.toString()}#Intent;action=android.intent.action.SENDTO;scheme=mailto;package=com.google.android.gm;S.browser_fallback_url=${encodeURIComponent(fallback)};end`
+  // Chrome only dispatches app intents that resolve to a browsable activity.
+  // Gmail's ACTION_VIEW mailto filter is the browser-facing compose entry point.
+  // Do not fall back to Gmail mobile web: it redirects these compose URLs to the inbox.
+  return `intent:${encodeURIComponent(recipient)}?${params.toString()}#Intent;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;scheme=mailto;package=com.google.android.gm;end`
 }
