@@ -25,7 +25,7 @@ function createLoginLimiter(audience: LoginAudience, limit: number) {
   const seenKeys=new Set<string>()
   const keyGenerator=(req:Request)=>{
     const key=requestKey(req,audience)
-    seenKeys.add(key)
+    if(process.env.NODE_ENV==='test')seenKeys.add(key)
     return key
   }
   const middleware = rateLimit({

@@ -46,8 +46,13 @@ export function createSharedRateLimitStore(namespace:string,windowMs:number):Sto
   }
   function localIncrement(key:string){
     const now=Date.now()
-    if(local.size>10_000){
+    if(!local.has(key)&&local.size>=10_000){
       for(const [entry,value] of local)if(value.resetAt<=now)local.delete(entry)
+      while(local.size>=10_000){
+        const oldest=local.keys().next().value
+        if(oldest===undefined)break
+        local.delete(oldest)
+      }
     }
     const current=local.get(key)
     const next=!current||current.resetAt<=now
