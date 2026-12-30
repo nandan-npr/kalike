@@ -78,30 +78,15 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Select the website deployment for this APK
+      - name: Select the public KALIKE website for this APK
         id: web
-        shell: bash
-        run: |
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            branch="$GITHUB_HEAD_REF"
-          else
-            branch="$GITHUB_REF_NAME"
-          fi
+        run: echo "start_url=https://kalike-rouge.vercel.app/" >> "$GITHUB_OUTPUT"
 
-          if [[ "$branch" == "main" ]]; then
-            start_url="https://kalike-rouge.vercel.app/"
-          else
-            slug="$(printf '%s' "$branch" | tr '/' '-')"
-            start_url="https://kalike-git-$slug-nandan-s-projects4.vercel.app/"
-          fi
-
-          echo "start_url=$start_url" >> "$GITHUB_OUTPUT"
-
-      - name: Build debug APK
+      - name: Build and test Android app
         working-directory: android-app
         env:
           KALIKE_START_URL: ${{ steps.web.outputs.start_url }}
-        run: gradle --no-daemon --stacktrace :app:assembleDebug -PKALIKE_START_URL="$KALIKE_START_URL"
+        run: gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug -PKALIKE_START_URL="$KALIKE_START_URL"
 
       - name: Prepare APK
         run: |
