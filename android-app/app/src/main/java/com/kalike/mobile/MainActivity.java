@@ -337,6 +337,23 @@ public final class MainActivity extends Activity {
     }
 
     private void openExternal(Uri uri) {
+        // The production website still builds Gmail web compose URLs for desktop.
+        // Inside this native Android shell, translate those legacy links into a
+        // native email Intent so an APK can work before the web release is merged.
+        if ("mail.google.com".equalsIgnoreCase(uri.getHost())) {
+            GmailComposeLink.Draft draft = GmailComposeLink.parse(uri.toString());
+            if (draft == null) {
+                Toast.makeText(
+                    this,
+                    "KALIKE could not read the prepared email draft. Return to the referral and try again.",
+                    Toast.LENGTH_LONG
+                ).show();
+                return;
+            }
+            openEmailDraft(draft.recipient, draft.subject, draft.body, null);
+            return;
+        }
+
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, uri));
         } catch (ActivityNotFoundException exception) {
