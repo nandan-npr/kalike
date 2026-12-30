@@ -209,12 +209,9 @@ test('employee referral name and company search filters public research profiles
   await expect(researchResults).toHaveCount(3)
 })
 
-test('public research profiles require a valid email and open an editable Gmail draft',async({page})=>{
+test('public research profiles require a valid email and provide a native email-app draft link',async({page})=>{
   await signUp(page)
-  await page.addInitScript(()=>{
-    Object.defineProperty(window,'__lastOpenedUrl',{configurable:true,writable:true,value:''})
-    Object.defineProperty(window,'open',{configurable:true,value:(url:string)=>{(window as Window & {__lastOpenedUrl:string}).__lastOpenedUrl=url;return null}})
-  })
+  await page.setViewportSize({width:390,height:844})
   await page.route('**/api/v1/employee-leads**',async(route)=>route.fulfill({
     status:200,
     contentType:'application/json',
@@ -230,16 +227,17 @@ test('public research profiles require a valid email and open an editable Gmail 
   await expect(researchDirectory.getByRole('heading',{name:'LinkedIn Only'})).toHaveCount(0)
   await expect(researchDirectory.getByRole('heading',{name:'Invalid Email'})).toHaveCount(0)
   await page.getByLabel('Target role for your message draft').fill('Frontend Engineer')
-  await researchDirectory.getByRole('button',{name:'Draft a message to Meera Shah'}).click()
-  const composeUrl=new URL(await page.evaluate(()=>((window as Window & {__lastOpenedUrl:string}).__lastOpenedUrl)))
-  expect(composeUrl.origin).toBe('https://mail.google.com')
-  expect(composeUrl.searchParams.get('view')).toBe('cm')
-  expect(composeUrl.searchParams.get('to')).toBe('meera.public@gmail.com')
-  expect(composeUrl.searchParams.get('su')).toContain('Frontend Engineer')
+  const draftLink=researchDirectory.getByRole('link',{name:'Draft a message to Meera Shah'})
+  const draftHref=await draftLink.getAttribute('href')
+  expect(draftHref).toMatch(/^mailto:meera\.public@gmail\.com\?/)
+  expect(draftHref).not.toContain('mail.google.com')
+  const composeUrl=new URL(draftHref!)
+  expect(composeUrl.protocol).toBe('mailto:')
+  expect(composeUrl.pathname).toBe('meera.public@gmail.com')
+  expect(composeUrl.searchParams.get('subject')).toContain('Frontend Engineer')
   expect(composeUrl.searchParams.get('body')).toContain('[Your Name]')
   expect(composeUrl.searchParams.get('body')).toContain('[Your Skills]')
 })
-
 test('admin job management publishes, searches, edits and deletes database records',async({page,browser})=>{
   await signInAdmin(page)
   await page.getByRole('link',{name:'Job Management',exact:true}).click()
