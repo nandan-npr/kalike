@@ -59,3 +59,11 @@ Thumbs.db
 # Local load-test accounts and data (never commit test credentials)
 /k6/users.csv
 /k6/users*.txt
+
+# Native Android build output and local signing configuration
+/android/.gradle/
+/android/local.properties
+/android/app/build/
+/android/keystore.properties
+*.jks
+*.keystore
