@@ -80,7 +80,7 @@ jobs:
 
       - name: Select the public KALIKE website for this APK
         id: web
-        run: echo "start_url=https://kalike-rouge.vercel.app/" >> "$GITHUB_OUTPUT"
+        run: echo "start_url=https://kalike-karnataka.vercel.app/" >> "$GITHUB_OUTPUT"
 
       - name: Build and test Android app
         working-directory: android-app
