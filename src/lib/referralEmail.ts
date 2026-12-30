@@ -59,17 +59,7 @@ export function buildReferralMailto(email:string,employeeName:string,companyName
     '[LinkedIn / Portfolio]',
   ].join('\n')
   const query=new URLSearchParams({subject,body})
-  return `mailto:${encodeURIComponent(email.trim())}?${query.toString()}`
-}
-
-export function buildGmailComposeUrl(email:string,subject:string,body:string):string{
-  const url=new URL('https://mail.google.com/mail/')
-  url.searchParams.set('view','cm')
-  url.searchParams.set('fs','1')
-  url.searchParams.set('to',email.trim())
-  url.searchParams.set('su',subject)
-  url.searchParams.set('body',body)
-  return url.toString()
+  return `mailto:${email.trim()}?${query.toString()}`
 }
 
 export function buildResearchMailto(email:string,employeeName:string,companyName:string,targetRole:string):string{
@@ -77,5 +67,5 @@ export function buildResearchMailto(email:string,employeeName:string,companyName
   const subject=`Career Guidance / Referral Inquiry – ${role} at ${companyName}`
   const body=buildProfessionalOutreachMessage(employeeName,companyName,role)
   const query=new URLSearchParams({subject,body})
-  return `mailto:${encodeURIComponent(email.trim())}?${query.toString()}`
+  return `mailto:${email.trim()}?${query.toString()}`
 }
