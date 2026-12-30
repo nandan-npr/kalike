@@ -1,17 +1,21 @@
 import { create } from 'zustand'
+import { createJSONStorage, persist } from 'zustand/middleware'
 
+export type WorkspaceStartPage='my-learning'|'roadmaps'|'study-planner'
 type PreferenceStore = {
   theme: 'light'|'dark'
-  productUpdates: boolean
-  careerUpdates: boolean
+  defaultWorkspace: WorkspaceStartPage
   setTheme: (theme:'light'|'dark')=>void
-  setProductUpdates: (enabled:boolean)=>void
-  setCareerUpdates: (enabled:boolean)=>void
+  setDefaultWorkspace: (page:WorkspaceStartPage)=>void
 }
 
-export const usePreferenceStore=create<PreferenceStore>((set)=>({
-  theme:'light',productUpdates:false,careerUpdates:false,
+export const usePreferenceStore=create<PreferenceStore>()(persist((set)=>({
+  theme:'light',
+  defaultWorkspace:'my-learning',
   setTheme:(theme)=>set({theme}),
-  setProductUpdates:(productUpdates)=>set({productUpdates}),
-  setCareerUpdates:(careerUpdates)=>set({careerUpdates}),
+  setDefaultWorkspace:(defaultWorkspace)=>set({defaultWorkspace}),
+}),{
+  name:'kalike-workspace-preferences',
+  storage:createJSONStorage(()=>localStorage),
+  partialize:(state)=>({theme:state.theme,defaultWorkspace:state.defaultWorkspace}),
 }))
