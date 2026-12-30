@@ -12,14 +12,18 @@ if (!shouldSeed) {
 }
 
 const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-const result = spawnSync(npmCommand, ['--prefix', 'server', 'run', 'seed:roadmaps'], {
-  cwd: process.cwd(),
-  env: process.env,
-  stdio: 'inherit',
-});
+const runNpm = (args) => {
+  const result = spawnSync(npmCommand, args, {
+    cwd: process.cwd(),
+    env: process.env,
+    stdio: 'inherit',
+  });
+  if (result.error) {
+    console.error('[staging-seed] command failed to start:', result.error.message);
+    process.exit(1);
+  }
+  if (result.status !== 0) process.exit(result.status ?? 1);
+};
 
-if (result.error) {
-  console.error('[staging-seed] failed to start the roadmap seeder:', result.error.message);
-  process.exit(1);
-}
-process.exit(result.status ?? 1);
+runNpm(['--prefix', 'server', 'ci', '--include=dev', '--no-audit', '--no-fund']);
+runNpm(['--prefix', 'server', 'run', 'seed:roadmaps']);
