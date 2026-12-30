@@ -9,6 +9,10 @@ This is a lightweight Android shell around the same hosted KALIKE website. It do
 - iPhone/iPad browser: uses the operating system's default email app through `mailto:`. Set Gmail as the default email app in iOS/iPadOS settings when Gmail should handle these links.
 - Android Chrome/PWA without the native app: shows an install prompt rather than silently opening Gmail's mobile inbox.
 
+## Android safe-area layout
+
+The native window reserves space for Android's status bar, camera/display cutouts, gesture/navigation bar, and on-screen keyboard before laying out the WebView. The KALIKE logo and navigation menu remain inside the usable screen area.
+
 ## Build
 
 The GitHub Actions workflow builds an APK for pull requests and main-branch updates. All APKs load the public production website at `https://kalike-karnataka.vercel.app`; this avoids preview sign-in protection inside WebView. The native shell also recognizes the current production Gmail web-compose URL and converts it into an Android email Intent, so the phone fix does not have to wait for the web change to reach production.
