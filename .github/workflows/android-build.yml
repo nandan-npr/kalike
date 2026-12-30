@@ -25,7 +25,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: kalike-android-\${{ github.ref }}
+  group: kalike-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -58,7 +58,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
-          key: kalike-android-debug-keystore-\${{ github.ref_name }}-v1
+          key: kalike-android-debug-keystore-${{ github.ref_name }}-v1
 
       - name: Create beta signing key when cache is empty
         run: |
@@ -97,7 +97,7 @@ jobs:
       - name: Build debug APK
         working-directory: android-app
         env:
-          KALIKE_START_URL: \${{ steps.web.outputs.start_url }}
+          KALIKE_START_URL: ${{ steps.web.outputs.start_url }}
         run: gradle --no-daemon --stacktrace :app:assembleDebug -PKALIKE_START_URL="$KALIKE_START_URL"
 
       - name: Prepare APK
@@ -108,7 +108,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: kalike-android-\${{ github.sha }}
+          name: kalike-android-${{ github.sha }}
           path: dist/kalike-android.apk
           if-no-files-found: error
           retention-days: 30
