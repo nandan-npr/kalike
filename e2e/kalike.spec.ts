@@ -284,8 +284,8 @@ test('Android browser installation directs students to the native app instead of
   }))
   await page.goto('/app/employee-referrals')
   await page.getByRole('button',{name:'Draft a message to Meera Shah'}).click()
-  await expect(page.getByText('Install KALIKE for Android to open Gmail drafts directly')).toBeVisible()
-  await expect(page.getByRole('link',{name:'Download Android app'})).toHaveAttribute('href','https://github.com/nandan-npr/kalike/releases/download/android-latest/kalike-android.apk')
+  await expect(page.getByText('Get the KALIKE Android app build')).toBeVisible()
+  await expect(page.getByRole('link',{name:'Download Android app'})).toHaveAttribute('href','https://github.com/nandan-npr/kalike/actions/workflows/android-build.yml')
   expect(await page.evaluate(()=>((window as Window & {__lastOpenedUrl:string}).__lastOpenedUrl))).toBe('')
 })
 test('admin job management publishes, searches, edits and deletes database records',async({page,browser})=>{
