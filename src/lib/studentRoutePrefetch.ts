@@ -3,15 +3,6 @@ import { getOfflineLearningOverview, getOfflineStudyOverview, getOfflineStudyTar
 import { prefetchApiQuery } from './useApiQuery'
 
 type RoadmapPayload = { detail: unknown; progress: unknown }
-type StudentRouteData =
-  | { overview: unknown }
-  | { dailyTargetMinutes: number; todaySeconds: number; todayMinutes: number; todaySessions: unknown[] }
-  | unknown[]
-  | { jobs: unknown[]; pages: number }
-  | { records: unknown[]; pages: number; total: number }
-  | { leads: unknown[]; pages: number; total: number }
-  | { profile: unknown; resume: unknown }
-
 type PageLoader = () => Promise<unknown>
 type StudyOverview = { dailyTargetMinutes: number; todaySeconds: number; todayMinutes: number; todaySessions: unknown[] }
 

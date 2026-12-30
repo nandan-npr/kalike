@@ -143,7 +143,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
       throw error
     }
-  }, [user?.id])
+  }, [user])
 
   const logoutAll = useCallback(async () => {
     if (user?.id) {
@@ -154,7 +154,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (user?.id) await clearOfflineUserData(user.id)
     clearPendingOfflineLogout()
     setUser(null); setLoading(false); setAuthError(null)
-  }, [user?.id])
+  }, [user])
 
   const value = useMemo(() => ({ user, loading, serverAvailable, authError, login, register, logout, logoutAll, reload }), [user, loading, serverAvailable, authError, login, register, logout, logoutAll, reload])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

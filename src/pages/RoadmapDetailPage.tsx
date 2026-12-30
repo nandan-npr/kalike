@@ -134,7 +134,9 @@ export default function RoadmapDetailPage(){
   const [savingRoadmap,setSavingRoadmap]=useState(false)
   const [saveError,setSaveError]=useState('')
   const [savingOffline,setSavingOffline]=useState(false)
-  const [offlineSaved,setOfflineSaved]=useState(false)
+  const [offlineSavedKey,setOfflineSavedKey]=useState('')
+  const offlineKey=(user?.id??'')+':'+roadmapId
+  const offlineSaved=offlineSavedKey===offlineKey
   const [offlineSaveError,setOfflineSaveError]=useState('')
   const roadmapQuery=useApiQuery<{detail:RoadmapData;progress:ProgressData}>(
     'student:'+user?.id+':roadmap:'+roadmapId,
@@ -191,17 +193,16 @@ export default function RoadmapDetailPage(){
 
   useEffect(()=>{
     let active=true
-    setOfflineSaved(false)
-    if(user?.id&&roadmapId)void isRoadmapSavedOffline(user.id,roadmapId).then((value)=>{if(active)setOfflineSaved(value)}).catch(()=>undefined)
+    if(user?.id&&roadmapId)void isRoadmapSavedOffline(user.id,roadmapId).then((value)=>{if(active)setOfflineSavedKey(value?offlineKey:'')}).catch(()=>undefined)
     return ()=>{active=false}
-  },[user?.id,roadmapId])
+  },[user?.id,roadmapId,offlineKey])
 
   const saveForOffline=async()=>{
     if(!user?.id||!data||!progress)return
     setSavingOffline(true);setOfflineSaveError('')
     try{
       await saveOfflineRoadmap(user.id,roadmapId,data,progress)
-      setOfflineSaved(true)
+      setOfflineSavedKey(offlineKey)
     }catch(error){
       setOfflineSaveError(error instanceof Error?error.message:'This roadmap could not be saved on the device.')
     }finally{setSavingOffline(false)}

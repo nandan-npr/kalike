@@ -60,7 +60,6 @@ type StoredRoadmapPayload = {
 
 const DB_NAME = 'kalike-offline'
 const DB_VERSION = 3
-const STORE_NAMES = ['roadmaps', 'progress', 'queue', 'profile', 'studySessions', 'studySettings', 'learningOverview'] as const
 const PENDING_LOGOUT_KEY = 'kalike:pending-offline-logout:v1'
 
 let databasePromise: Promise<IDBDatabase> | null = null
@@ -101,7 +100,7 @@ function announceChange() {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(OFFLINE_CHANGE_EVENT))
 }
 
-async function readRecord<T>(storeName: typeof STORE_NAMES[number], key: IDBValidKey): Promise<T | undefined> {
+async function readRecord<T>(storeName: 'roadmaps' | 'progress' | 'queue' | 'profile' | 'studySessions' | 'studySettings' | 'learningOverview', key: IDBValidKey): Promise<T | undefined> {
   const database = await openDatabase()
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(storeName, 'readonly')
@@ -112,7 +111,7 @@ async function readRecord<T>(storeName: typeof STORE_NAMES[number], key: IDBVali
   })
 }
 
-async function readAll<T>(storeName: typeof STORE_NAMES[number]): Promise<T[]> {
+async function readAll<T>(storeName: 'roadmaps' | 'progress' | 'queue' | 'profile' | 'studySessions' | 'studySettings' | 'learningOverview'): Promise<T[]> {
   const database = await openDatabase()
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(storeName, 'readonly')
@@ -124,7 +123,7 @@ async function readAll<T>(storeName: typeof STORE_NAMES[number]): Promise<T[]> {
 }
 
 async function writeTransaction(
-  storeNames: Array<typeof STORE_NAMES[number]>,
+  storeNames: Array<'roadmaps' | 'progress' | 'queue' | 'profile' | 'studySessions' | 'studySettings' | 'learningOverview'>,
   write: (transaction: IDBTransaction) => void,
 ): Promise<void> {
   const database = await openDatabase()

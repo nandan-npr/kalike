@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { BackendNotice, EmptyState, PageTitle, RoadmapCard } from '../components/Common'
@@ -36,23 +36,25 @@ export default function RoadmapsPage() {
     },
     {staleTimeMs:5*60_000},
   )
-  const refreshOfflineRoadmaps=useCallback(async()=>{
-    if(!user?.id)return
-    const items=await listOfflineRoadmaps(user.id).catch(()=>[])
-    setOfflineRoadmaps(items)
-  },[user?.id])
   useEffect(()=>{
-    void refreshOfflineRoadmaps()
-    const handleChange=()=>{void refreshOfflineRoadmaps()}
-    window.addEventListener(OFFLINE_CHANGE_EVENT,handleChange)
-    return ()=>window.removeEventListener(OFFLINE_CHANGE_EVENT,handleChange)
-  },[refreshOfflineRoadmaps])
-  const removeDownload=async(slug:string)=>{
+    if(!user?.id)return
+    let active=true
+    const loadOfflineRoadmaps=()=>{
+      void listOfflineRoadmaps(user.id).then((items)=>{if(active)setOfflineRoadmaps(items)}).catch(()=>undefined)
+    }
+    loadOfflineRoadmaps()
+    window.addEventListener(OFFLINE_CHANGE_EVENT,loadOfflineRoadmaps)
+    return ()=>{
+      active=false
+      window.removeEventListener(OFFLINE_CHANGE_EVENT,loadOfflineRoadmaps)
+    }
+  },[user])
+    const removeDownload=async(slug:string)=>{
     if(!user?.id)return
     await removeOfflineRoadmap(user.id,slug)
-    await refreshOfflineRoadmaps()
+    setOfflineRoadmaps(await listOfflineRoadmaps(user.id).catch(()=>[]))
   }
-  const roadmaps=roadmapQuery.data??[]
+  const roadmaps=useMemo(()=>roadmapQuery.data??[],[roadmapQuery.data])
   const loading=roadmapQuery.isLoading
   const error=roadmapQuery.error?.message??''
   const categories = useMemo(() => Array.from(new Set(roadmaps.map((item) => item.category))).sort(), [roadmaps])

@@ -9,8 +9,7 @@ export default function OfflineStatus({ userId }: { userId: string }) {
   const [syncing, setSyncing] = useState(false)
   const syncingRef = useRef(false)
 
-  const refresh = useCallback(async () => {
-    setOnline(navigator.onLine)
+  const refreshPending = useCallback(async () => {
     const count = await getQueuedOfflineWorkCount(userId).catch(() => 0)
     setPending(count)
   }, [userId])
@@ -25,16 +24,17 @@ export default function OfflineStatus({ userId }: { userId: string }) {
     } finally {
       syncingRef.current = false
       setSyncing(false)
-      await refresh()
+      setOnline(navigator.onLine)
+      await refreshPending()
     }
-  }, [refresh, userId])
+  }, [refreshPending, userId])
 
   useEffect(() => {
-    const handleOnline = () => { void sync() }
-    const handleOffline = () => { void refresh() }
-    const handleChange = () => { void refresh() }
-    void refresh()
-    if (navigator.onLine) void sync()
+    const handleOnline = () => { setOnline(true); void sync() }
+    const handleOffline = () => { setOnline(false) }
+    const handleChange = () => { void refreshPending() }
+    void getQueuedOfflineWorkCount(userId).then(setPending).catch(() => setPending(0))
+    if (navigator.onLine) void Promise.resolve().then(sync)
     window.addEventListener('online', handleOnline)
     window.addEventListener('offline', handleOffline)
     window.addEventListener(OFFLINE_CHANGE_EVENT, handleChange)
@@ -43,7 +43,7 @@ export default function OfflineStatus({ userId }: { userId: string }) {
       window.removeEventListener('offline', handleOffline)
       window.removeEventListener(OFFLINE_CHANGE_EVENT, handleChange)
     }
-  }, [refresh, sync])
+  }, [refreshPending, sync, userId])
 
   return (
     <div className={'offline-status ' + (online ? 'is-online' : 'is-offline')} role="status" aria-live="polite">

@@ -138,6 +138,7 @@ export default function StudyPlannerPage() {
     },
     {enabled:Boolean(user?.id),staleTimeMs:15_000},
   )
+  const { refetch: refetchOverview, setData: setOverviewData } = overviewQuery
   const overview=overviewQuery.data??null
   const loading=overviewQuery.isLoading
   const error=actionError||overviewQuery.error?.message||''
@@ -166,7 +167,7 @@ export default function StudyPlannerPage() {
       setPendingSessionDuration(0)
       setActionError('')
       setNotice('Your focus session is saved on this device. It will sync when internet returns.')
-      overviewQuery.setData((current) => {
+      setOverviewData((current) => {
         const base = current ?? { dailyTargetMinutes: 60, todaySeconds: 0, todayMinutes: 0, todaySessions: [] }
         const todaySeconds = base.todaySeconds + durationSeconds
         return {
@@ -196,7 +197,7 @@ export default function StudyPlannerPage() {
       setPendingSessionDuration(0)
       setActionError('')
       setNotice('Well done. Your focus time has been added to today.')
-      void overviewQuery.refetch().catch(()=>undefined)
+      void refetchOverview().catch(()=>undefined)
       return true
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 0) {
@@ -214,7 +215,7 @@ export default function StudyPlannerPage() {
       setActionError(failure instanceof Error ? failure.message : 'Your session could not be saved.')
       return false
     }
-  }, [overviewQuery.refetch, overviewQuery.setData, selectedMinutes, user?.id])
+  }, [refetchOverview, setOverviewData, selectedMinutes, user?.id])
 
   useEffect(() => {
     if (!isActive || isRunning || (remainingSeconds > 0 && pendingSessionDuration <= 0) || savedSessionRef.current) return
@@ -293,17 +294,17 @@ export default function StudyPlannerPage() {
     try {
       if (!navigator.onLine) {
         await saveOfflineStudyTarget(user.id, minutes, true)
-        overviewQuery.setData((current) => current ? { ...current, dailyTargetMinutes: minutes } : current)
+        setOverviewData((current) => current ? { ...current, dailyTargetMinutes: minutes } : current)
         setNotice('Your daily goal is saved on this device and will sync when internet returns.')
         return
       }
       await apiRequest('/study/target', { method: 'PUT', body: { dailyTargetMinutes: minutes } })
       await saveOfflineStudyTarget(user.id, minutes, false)
-      overviewQuery.setData((current) => current ? { ...current, dailyTargetMinutes: minutes } : current)
+      setOverviewData((current) => current ? { ...current, dailyTargetMinutes: minutes } : current)
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 0) {
         await saveOfflineStudyTarget(user.id, minutes, true)
-        overviewQuery.setData((current) => current ? { ...current, dailyTargetMinutes: minutes } : current)
+        setOverviewData((current) => current ? { ...current, dailyTargetMinutes: minutes } : current)
         setNotice('Your daily goal is saved on this device and will sync when internet returns.')
       } else {
         setActionError(failure instanceof Error ? failure.message : 'Your daily goal could not be saved.')

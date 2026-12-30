@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BookOpen, BriefcaseBusiness, ContactRound, LayoutDashboard, Menu, Settings, Timer, UserRound, UsersRound, X } from 'lucide-react'
 import { BackendNotice, Brand } from '../components/Common'
@@ -20,7 +20,7 @@ export default function StudentLayout() {
   const location = useLocation()
   const { user, loading, authError, reload } = useAuth()
   const close = () => setOpen(false)
-  const warmRoute = (path: string) => () => { preloadStudentRoute(path); if(user?.id)preloadStudentRouteData(path,user.id) }
+  const warmRoute = useCallback((path: string) => () => { preloadStudentRoute(path); if(user?.id)preloadStudentRouteData(path,user.id) },[user])
   useEffect(()=>{window.scrollTo({top:0,behavior:'auto'})},[location.pathname])
   useEffect(()=>{
     const timer=window.setTimeout(()=>{
@@ -29,7 +29,7 @@ export default function StudentLayout() {
       warmRoute('/app/study-planner')()
     },1200)
     return ()=>window.clearTimeout(timer)
-  },[])
+  },[warmRoute])
   if (loading) return <div className="loading-page" role="status">Restoring your session…</div>
   if (authError) return <main className="not-found inside-workspace"><h1>We couldn’t restore your session.</h1><BackendNotice>{authError}</BackendNotice><button className="button button-primary" onClick={() => void reload()}>Try again</button></main>
   if (!user) return <Navigate to="/signin" replace state={{ from: location.pathname }} />
