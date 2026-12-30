@@ -69,3 +69,28 @@ export function buildResearchMailto(email:string,employeeName:string,companyName
   const query=new URLSearchParams({subject,body})
   return `mailto:${email.trim()}?${query.toString()}`
 }
+
+export function buildGmailComposeUrl(email:string,subject:string,body:string):string{
+  const url=new URL('https://mail.google.com/mail/')
+  url.searchParams.set('view','cm')
+  url.searchParams.set('fs','1')
+  url.searchParams.set('to',email.trim())
+  url.searchParams.set('su',subject)
+  url.searchParams.set('body',body)
+  return url.toString()
+}
+
+export function buildResearchDraftUrl(email:string,employeeName:string,companyName:string,targetRole:string,userAgent:string):string{
+  const recipient=email.trim()
+  const role=targetRole.trim()||'[Target Role]'
+  const subject=`Career Guidance / Referral Inquiry – ${role} at ${companyName}`
+  const body=buildProfessionalOutreachMessage(employeeName,companyName,role)
+
+  if(!/Android/i.test(userAgent)){
+    return buildResearchMailto(recipient,employeeName,companyName,role)
+  }
+
+  const params=new URLSearchParams({subject,body})
+  const fallback=buildGmailComposeUrl(recipient,subject,body)
+  return `intent:${encodeURIComponent(recipient)}?${params.toString()}#Intent;action=android.intent.action.SENDTO;scheme=mailto;package=com.google.android.gm;S.browser_fallback_url=${encodeURIComponent(fallback)};end`
+}
