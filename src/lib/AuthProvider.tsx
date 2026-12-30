@@ -71,7 +71,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
       setUser(null)
       setServerAvailable(!(error instanceof ApiError) || error.status !== 0)
-      setAuthError(error instanceof ApiError && error.status !== 0 ? error.message : null)
+      setAuthError(error instanceof ApiError && error.status !== 401 ? error.message : null)
       return null
     } finally { setLoading(false) }
   }, [])
