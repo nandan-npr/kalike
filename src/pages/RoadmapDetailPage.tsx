@@ -156,10 +156,10 @@ export default function RoadmapDetailPage(){
   },[navigate,toggleBranch,roadmapId])
 
   const data=roadmap
-  const status={
+  const status=useMemo(()=>({
     ...Object.fromEntries((progress?.entries??[]).map((entry)=>[entry.topicId,entry.status])),
     ...savedStatus,
-  } as Record<string,ProgressStatus>
+  }) as Record<string,ProgressStatus>,[progress?.entries,savedStatus])
   const topicMap=useMemo(()=>Object.fromEntries((data?.entries??[]).filter((entry):entry is Extract<ApiEntry,{kind:'topic'}>=>entry.kind==='topic'&&Boolean(entry.topic)).map((entry)=>[entry.canonicalId,toTopic(entry.topic!)])),[data])
   const refs=useMemo(()=>data?.entries.map((entry)=>entry.kind==='topic'?entry.canonicalId:`path:${entry.slug}`)??[],[data])
   const graph=useMemo(()=>data?makeGraph(data,refs,topicMap,status,selected,openTopic,collapsed):{nodes:[],edges:[]},[data,refs,topicMap,status,selected,openTopic,collapsed])
