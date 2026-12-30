@@ -441,6 +441,8 @@ export async function clearOfflineUserCacheKeepQueue(userId: string): Promise<vo
     for (const record of roadmaps) if (record.userId === userId) roadmapStore.delete(record.id)
     const progressStore = transaction.objectStore('progress')
     for (const record of progress) if (record.userId === userId) progressStore.delete(record.id)
+    const queueStore = transaction.objectStore('queue')
+    for (const record of queue) if (record.userId === userId) queueStore.delete(record.id)
     if (profile?.user.id === userId) transaction.objectStore('profile').delete('active')
     const settingsStore = transaction.objectStore('studySettings')
     for (const record of studySettings) {
@@ -454,15 +456,16 @@ export async function clearOfflineUserCacheKeepQueue(userId: string): Promise<vo
 }
 
 export async function clearOfflineUserData(userId: string): Promise<void> {
-  const [roadmaps, progress, profile, studySessions, studySettings, learningOverview] = await Promise.all([
+  const [roadmaps, progress, queue, profile, studySessions, studySettings, learningOverview] = await Promise.all([
     readAll<StoredCatalog | StoredRoadmap>('roadmaps'),
     readAll<OfflineProgressRecord>('progress'),
+    readAll<QueuedProgressRecord>('queue'),
     readRecord<StoredOfflineUser>('profile', 'active'),
     readAll<QueuedStudySession>('studySessions'),
     readAll<StoredStudyTarget | StoredStudyOverview>('studySettings'),
     readAll<StoredLearningOverview>('learningOverview'),
   ])
-  await writeTransaction(['roadmaps', 'progress', 'profile', 'studySessions', 'studySettings', 'learningOverview'], (transaction) => {
+  await writeTransaction(['roadmaps', 'progress', 'queue', 'profile', 'studySessions', 'studySettings', 'learningOverview'], (transaction) => {
     const roadmapStore = transaction.objectStore('roadmaps')
     for (const record of roadmaps) if (record.userId === userId) roadmapStore.delete(record.id)
     const progressStore = transaction.objectStore('progress')
