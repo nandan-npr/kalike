@@ -38,7 +38,9 @@ async function signInAdmin(page:Page){
 
 test('public pages load and student and admin areas require sign-in',async({page,context})=>{
   await context.clearCookies()
-  await page.route('**/api/**',async(route)=>route.fulfill({
+  // Intercept auth before the first page load so AuthProvider cannot restore a
+  // prior session before the test's unauthenticated state is established.
+  await page.route('**/api/v1/auth/**',async(route)=>route.fulfill({
     status:401,
     contentType:'application/json',
     body:JSON.stringify({error:{code:'UNAUTHENTICATED',message:'Authentication required.'}}),
