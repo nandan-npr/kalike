@@ -4,9 +4,8 @@ import { requireAuth, requireRole } from '../http/auth.js'
 import { asyncRoute, HttpError, routeParam } from '../http/errors.js'
 import { RoadmapConnection } from '../models/RoadmapConnection.js'
 import { LearningResource } from '../models/LearningResource.js'
-import { CareerRoadmap, SkillRoadmap } from '../models/Roadmap.js'
 import { RoadmapTopic } from '../models/RoadmapTopic.js'
-import { findRoadmap, roadmapModel } from '../services/roadmaps.js'
+import { findRoadmap, findTopic, listAllRoadmapsCached } from '../services/roadmaps.js'
 import { getCuratedTopicResources } from '../services/curatedLearningResources.js'
 
 const router=Router()
@@ -16,18 +15,16 @@ router.use(requireAuth,requireRole('student'))
 
 router.get('/',asyncRoute(async(req,res)=>{
   const query=pagingSchema.parse(req.query)
-  const Model=roadmapModel(query.kind)
-  const filter:Record<string,unknown>={}
-  if(query.category)filter.category=query.category
-  if(query.search)filter.$or=[{title:{$regex:escapeRegex(query.search),$options:'i'}},{description:{$regex:escapeRegex(query.search),$options:'i'}},{category:{$regex:escapeRegex(query.search),$options:'i'}}]
-  const page=query.page,limit=query.limit,skip=(page-1)*limit
-  const models=query.kind?[[query.kind,Model!] as const]:[['career',CareerRoadmap] as const,['skill',SkillRoadmap] as const]
-  const chunks=await Promise.all(models.map(async([kind,Current])=>{
-    const [items,total]=await Promise.all([Current.find(filter).sort({title:1}).skip(skip).limit(limit).lean(),Current.countDocuments(filter)])
-    return {items,total,kind}
-  }))
-  const total=chunks.reduce((sum,chunk)=>sum+chunk.total,0)
-  res.json({data:chunks.flatMap((chunk)=>chunk.items.map((item)=>({slug:item.slug,title:item.title,description:item.description,category:item.category,kind:chunk.kind,topicCount:item.topicCount}))),meta:{page,limit,total,pages:Math.ceil(total/limit)}})
+  const catalog=await listAllRoadmapsCached()
+  const search=query.search?new RegExp(escapeRegex(query.search),'i'):null
+  const filtered=catalog.filter((item)=>
+    (!query.kind||item.kind===query.kind)&&
+    (!query.category||item.category===query.category)&&
+    (!search||search.test(item.title)||search.test(item.description)||search.test(item.category))
+  ).sort((a,b)=>a.kind.localeCompare(b.kind)||a.title.localeCompare(b.title))
+  const total=filtered.length
+  const items=filtered.slice((query.page-1)*query.limit,query.page*query.limit)
+  res.json({data:items.map((item)=>({slug:item.slug,title:item.title,description:item.description,category:item.category,kind:item.kind,topicCount:item.topicCount})),meta:{page:query.page,limit:query.limit,total,pages:Math.ceil(total/query.limit)}})
 }))
 
 router.get('/:slug',asyncRoute(async(req,res)=>{
@@ -59,7 +56,7 @@ router.get('/:slug',asyncRoute(async(req,res)=>{
 
 router.get('/topics/:canonicalId',asyncRoute(async(req,res)=>{
   const canonicalId=routeParam(req.params.canonicalId,'Topic ID')
-  const topic=await RoadmapTopic.findOne({canonicalId}).lean()
+  const topic=await findTopic(canonicalId)
   if(!topic)throw new HttpError(404,'TOPIC_NOT_FOUND','This learning topic is not available.')
   const storedResources=await LearningResource.find({canonicalTopicId:topic.canonicalId,active:true}).sort({kind:1,label:1}).lean()
   const resources=getCuratedTopicResources(topic.canonicalId,storedResources)

@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { Router } from 'express'
 import type { Request, Response } from 'express'
 import multer from 'multer'
@@ -8,6 +8,7 @@ import { env } from '../config/env.js'
 import { REFRESH_COOKIE, clearSessionCookies, hashSecret, issueSession, requireAuth, rotateRefreshSession } from '../http/auth.js'
 import { asyncRoute, HttpError } from '../http/errors.js'
 import { adminLoginLimiter, studentLoginLimiter, type LoginAudience } from '../http/loginRateLimits.js'
+import { createSharedRateLimitStore } from '../http/sharedRateLimitStore.js'
 import { AuthSession } from '../models/AuthSession.js'
 import { PasswordResetToken } from '../models/PasswordResetToken.js'
 import { StudentProfile } from '../models/StudentProfile.js'
@@ -17,9 +18,18 @@ import { hashPassword, verifyPassword } from '../services/passwords.js'
 import { deleteResumeForOwner, storeResume } from '../services/resumeStorage.js'
 
 const router=Router()
-const registrationLimiter=rateLimit({windowMs:60*60*1000,limit:env.NODE_ENV==='test'?1000:10,standardHeaders:'draft-8',legacyHeaders:false,handler(_req,res){res.status(429).json({error:{code:'REGISTRATION_RATE_LIMITED',message:'Too many account creation attempts. Please try again later.'}})}})
-const forgotPasswordLimiter=rateLimit({windowMs:60*60*1000,limit:env.NODE_ENV==='test'?1000:4,standardHeaders:'draft-8',legacyHeaders:false,handler(_req,res){res.status(429).json({error:{code:'RESET_RATE_LIMITED',message:'Too many password reset requests. Please try again later.'}})}})
-const resetPasswordLimiter=rateLimit({windowMs:60*60*1000,limit:env.NODE_ENV==='test'?1000:10,standardHeaders:'draft-8',legacyHeaders:false,handler(_req,res){res.status(429).json({error:{code:'RESET_RATE_LIMITED',message:'Too many reset attempts. Please try again later.'}})}})
+const RATE_WINDOW_MS=60*60*1000
+const bodyKey=(req:Request,field:'email'|'token')=>{
+  const value=req.body?.[field]
+  const normalized=typeof value==='string'?value.trim().toLowerCase():'missing'
+  return createHash('sha256').update(normalized).digest('hex')
+}
+const registrationLimiter=rateLimit({windowMs:RATE_WINDOW_MS,limit:env.NODE_ENV==='test'?1000:500,store:createSharedRateLimitStore('registration-ip',RATE_WINDOW_MS),standardHeaders:'draft-8',legacyHeaders:false,handler(_req,res){res.status(429).json({error:{code:'REGISTRATION_RATE_LIMITED',message:'Too many account creation attempts from this network. Please try again later.'}})}})
+const registrationEmailLimiter=rateLimit({windowMs:RATE_WINDOW_MS,limit:env.NODE_ENV==='test'?1000:5,keyGenerator:(req)=>bodyKey(req,'email'),store:createSharedRateLimitStore('registration-email',RATE_WINDOW_MS),standardHeaders:'draft-8',legacyHeaders:false,handler(_req,res){res.status(429).json({error:{code:'REGISTRATION_RATE_LIMITED',message:'Too many account creation attempts for this email address. Please try again later.'}})}})
+const forgotPasswordIpLimiter=rateLimit({windowMs:RATE_WINDOW_MS,limit:env.NODE_ENV==='test'?1000:30,store:createSharedRateLimitStore('forgot-password-ip',RATE_WINDOW_MS),standardHeaders:'draft-8',legacyHeaders:false,handler(_req,res){res.status(429).json({error:{code:'RESET_RATE_LIMITED',message:'Too many password reset requests from this network. Please try again later.'}})}})
+const forgotPasswordLimiter=rateLimit({windowMs:RATE_WINDOW_MS,limit:env.NODE_ENV==='test'?1000:4,keyGenerator:(req)=>bodyKey(req,'email'),store:createSharedRateLimitStore('forgot-password',RATE_WINDOW_MS),standardHeaders:'draft-8',legacyHeaders:false,handler(_req,res){res.status(429).json({error:{code:'RESET_RATE_LIMITED',message:'Too many password reset requests for this address. Please try again later.'}})}})
+const resetPasswordIpLimiter=rateLimit({windowMs:RATE_WINDOW_MS,limit:env.NODE_ENV==='test'?1000:50,store:createSharedRateLimitStore('reset-password-ip',RATE_WINDOW_MS),standardHeaders:'draft-8',legacyHeaders:false,handler(_req,res){res.status(429).json({error:{code:'RESET_RATE_LIMITED',message:'Too many password reset attempts from this network. Please try again later.'}})}})
+const resetPasswordLimiter=rateLimit({windowMs:RATE_WINDOW_MS,limit:env.NODE_ENV==='test'?1000:10,keyGenerator:(req)=>bodyKey(req,'token'),store:createSharedRateLimitStore('reset-password',RATE_WINDOW_MS),standardHeaders:'draft-8',legacyHeaders:false,handler(_req,res){res.status(429).json({error:{code:'RESET_RATE_LIMITED',message:'Too many reset attempts for this link. Please try again later.'}})}})
 const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:5*1024*1024,files:1},fileFilter(_req,file,callback){const ext=file.originalname.toLowerCase().split('.').pop();if(ext==='pdf'||ext==='docx'){callback(null,true);return}callback(new HttpError(415,'RESUME_TYPE_INVALID','Upload a PDF or DOCX file.'))}})
 const passwordSchema=z.string().min(10,'Use at least 10 characters.').max(72,'Password must be at most 72 characters.').refine((value)=>Buffer.byteLength(value,'utf8')<=72,'Password must be at most 72 UTF-8 bytes.')
 const registerSchema=z.object({fullName:z.string().trim().min(2).max(120),email:z.email().transform((value)=>value.toLowerCase().trim()),mobile:z.string().trim().min(8).max(32),collegeName:z.string().trim().min(2).max(180),password:passwordSchema})
@@ -29,7 +39,7 @@ const resetSchema=z.object({token:z.string().min(32).max(256),password:passwordS
 const changePasswordSchema=z.object({currentPassword:z.string().min(1).max(128),newPassword:passwordSchema})
 const publicUser=(user:{_id:{toString():string};fullName:string;email:string;mobile:string;role:string})=>({id:user._id.toString(),fullName:user.fullName,email:user.email,mobile:user.mobile,role:user.role})
 
-router.post('/register',registrationLimiter,upload.single('resume'),asyncRoute(async(req,res)=>{
+router.post('/register',registrationLimiter,upload.single('resume'),registrationEmailLimiter,asyncRoute(async(req,res)=>{
   const data=registerSchema.parse(req.body)
   const passwordHash=await hashPassword(data.password)
   let user:InstanceType<typeof User>|undefined
@@ -107,7 +117,7 @@ router.get('/me',requireAuth,asyncRoute(async(req,res)=>{
   res.json({data:{user:publicUser(user),profile}})
 }))
 
-router.post('/forgot-password',forgotPasswordLimiter,asyncRoute(async(req,res)=>{
+router.post('/forgot-password',forgotPasswordIpLimiter,forgotPasswordLimiter,asyncRoute(async(req,res)=>{
   const {email}=emailSchema.parse(req.body)
   if(!isMailerConfigured())throw new HttpError(503,'EMAIL_UNAVAILABLE','Password reset email is temporarily unavailable. Please try again later.')
   const user=await User.findOne({email,role:'student',disabled:false}).select('_id email').lean()
@@ -120,7 +130,7 @@ router.post('/forgot-password',forgotPasswordLimiter,asyncRoute(async(req,res)=>
   res.status(202).json({data:{message:'If the address is registered, password reset instructions will be sent.'}})
 }))
 
-router.post('/reset-password',resetPasswordLimiter,asyncRoute(async(req,res)=>{
+router.post('/reset-password',resetPasswordIpLimiter,resetPasswordLimiter,asyncRoute(async(req,res)=>{
   const data=resetSchema.parse(req.body)
   const tokenHash=hashSecret(data.token)
   const reset=await PasswordResetToken.findOneAndUpdate({tokenHash,usedAt:null,expiresAt:{$gt:new Date()}},{$set:{usedAt:new Date()}},{returnDocument:'after'}).select('+tokenHash')

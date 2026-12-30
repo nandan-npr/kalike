@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, Clock3, Pause, Play, RotateCcw, Target, Timer } from 'lucide-react'
 import { BackendNotice, PageTitle } from '../components/Common'
@@ -17,6 +17,8 @@ type SavedTimer = {
   durationSeconds: number
   elapsedSeconds: number
   runningSince: number | null
+  idempotencyKey?: string
+  completedDurationSeconds?: number
 }
 
 const timerStorageKey = 'kalike.study-planner.active-session'
@@ -30,10 +32,13 @@ function restoreTimer() {
     const saved = JSON.parse(raw) as SavedTimer
     if (!Number.isInteger(saved.durationSeconds) || saved.durationSeconds < 60 ||
       !Number.isFinite(saved.elapsedSeconds) || saved.elapsedSeconds < 0) return null
+    const pendingDuration=saved.completedDurationSeconds
     const elapsedSeconds = saved.elapsedSeconds + (saved.runningSince ? Math.floor((Date.now() - saved.runningSince) / 1000) : 0)
-    const remainingSeconds = Math.max(0, saved.durationSeconds - elapsedSeconds)
+    const remainingSeconds = pendingDuration ? 0 : Math.max(0, saved.durationSeconds - elapsedSeconds)
     return {
+      pendingSessionDuration: typeof pendingDuration==='number'&&Number.isInteger(pendingDuration)&&pendingDuration>=60?pendingDuration:0,
       selectedMinutes: Math.max(1, Math.round(saved.durationSeconds / 60)),
+      idempotencyKey: saved.idempotencyKey || createSessionKey(),
       elapsedSeconds: Math.min(saved.durationSeconds, elapsedSeconds),
       remainingSeconds,
       runningSince: remainingSeconds > 0 ? saved.runningSince : null,
@@ -44,9 +49,13 @@ function restoreTimer() {
   }
 }
 
-function writeTimerSnapshot(durationSeconds: number, elapsedSeconds: number, runningSince: number | null) {
+function createSessionKey() {
+  return window.crypto?.randomUUID?.() ?? `kalike-${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
+function writeTimerSnapshot(durationSeconds: number, elapsedSeconds: number, runningSince: number | null, idempotencyKey: string, completedDurationSeconds?: number) {
   try {
-    window.sessionStorage.setItem(timerStorageKey, JSON.stringify({ durationSeconds, elapsedSeconds, runningSince } satisfies SavedTimer))
+    window.sessionStorage.setItem(timerStorageKey, JSON.stringify({ durationSeconds, elapsedSeconds, runningSince, idempotencyKey, completedDurationSeconds } satisfies SavedTimer))
   } catch {
     // The timer still works when browser storage is unavailable.
   }
@@ -83,6 +92,8 @@ export default function StudyPlannerPage() {
   const startedAtRef = useRef(initialTimer?.runningSince ?? 0)
   const elapsedBeforeRef = useRef(initialTimer?.elapsedSeconds ?? 0)
   const savedSessionRef = useRef(false)
+  const sessionKeyRef = useRef(initialTimer?.idempotencyKey ?? '')
+  const [pendingSessionDuration, setPendingSessionDuration] = useState(initialTimer?.pendingSessionDuration ?? 0)
   const overviewQuery=useApiQuery<StudyOverview>(
     `student:${user?.id??'unknown'}:study-overview`,
     async()=> (await apiRequest<StudyOverview>('/study/overview')).data,
@@ -105,36 +116,47 @@ export default function StudyPlannerPage() {
     return () => window.clearInterval(interval)
   }, [isRunning, selectedMinutes])
 
-  const recordSession = async (durationSeconds: number) => {
+  const recordSession = useCallback(async (durationSeconds: number, idempotencyKey: string) => {
+    setIsActive(false)
     try {
-      await apiRequest('/study/sessions', { method: 'POST', body: { durationSeconds } })
+      await apiRequest('/study/sessions', { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, body: { durationSeconds } })
+      window.sessionStorage.removeItem(timerStorageKey)
+      sessionKeyRef.current = ''
+      setPendingSessionDuration(0)
+      setActionError('')
       setNotice('Well done. Your focus time has been added to today.')
       void overviewQuery.refetch().catch(()=>undefined)
+      return true
     } catch (failure) {
+      setPendingSessionDuration(durationSeconds)
       setActionError(failure instanceof Error ? failure.message : 'Your session could not be saved.')
+      return false
     }
-  }
+  }, [overviewQuery.refetch])
 
   useEffect(() => {
-    if (!isActive || isRunning || remainingSeconds > 0 || savedSessionRef.current) return
+    if (!isActive || isRunning || (remainingSeconds > 0 && pendingSessionDuration <= 0) || savedSessionRef.current) return
     savedSessionRef.current = true
-    window.sessionStorage.removeItem(timerStorageKey)
-    setIsActive(false)
-    void recordSession(selectedMinutes * 60)
-  }, [isActive, isRunning, remainingSeconds, selectedMinutes])
+    const idempotencyKey = sessionKeyRef.current || createSessionKey()
+    sessionKeyRef.current = idempotencyKey
+    const durationSeconds = pendingSessionDuration || selectedMinutes * 60
+    void recordSession(durationSeconds, idempotencyKey)
+  }, [isActive, isRunning, remainingSeconds, selectedMinutes, pendingSessionDuration, recordSession])
 
   const startOrResume = () => {
     if (!isActive) {
       elapsedBeforeRef.current = 0
       savedSessionRef.current = false
       setRemainingSeconds(selectedMinutes * 60)
+      setPendingSessionDuration(0)
+      sessionKeyRef.current = createSessionKey()
       setIsActive(true)
     }
     startedAtRef.current = Date.now()
     setIsRunning(true)
     setNotice('')
     setActionError('')
-    writeTimerSnapshot(selectedMinutes * 60, elapsedBeforeRef.current, startedAtRef.current)
+    writeTimerSnapshot(selectedMinutes * 60, elapsedBeforeRef.current, startedAtRef.current, sessionKeyRef.current)
   }
 
   const pause = () => {
@@ -142,18 +164,23 @@ export default function StudyPlannerPage() {
     elapsedBeforeRef.current = Math.min(selectedMinutes * 60, elapsed)
     setRemainingSeconds(Math.max(0, selectedMinutes * 60 - elapsedBeforeRef.current))
     setIsRunning(false)
-    writeTimerSnapshot(selectedMinutes * 60, elapsedBeforeRef.current, null)
+    writeTimerSnapshot(selectedMinutes * 60, elapsedBeforeRef.current, null, sessionKeyRef.current)
   }
 
   const finishEarly = () => {
     const elapsed = Math.min(selectedMinutes * 60, elapsedBeforeRef.current + (isRunning ? Math.floor((Date.now() - startedAtRef.current) / 1000) : 0))
     setIsRunning(false)
     setIsActive(false)
-    window.sessionStorage.removeItem(timerStorageKey)
     if (elapsed >= 60 && !savedSessionRef.current) {
       savedSessionRef.current = true
-      void recordSession(elapsed)
+      const idempotencyKey = sessionKeyRef.current || createSessionKey()
+      sessionKeyRef.current = idempotencyKey
+      writeTimerSnapshot(selectedMinutes * 60, elapsed, null, idempotencyKey, elapsed)
+      setPendingSessionDuration(elapsed)
+      void recordSession(elapsed, idempotencyKey)
     } else {
+      window.sessionStorage.removeItem(timerStorageKey)
+      sessionKeyRef.current = ''
       setNotice('A session is recorded after at least one focused minute.')
     }
   }
@@ -165,6 +192,8 @@ export default function StudyPlannerPage() {
     savedSessionRef.current = false
     setRemainingSeconds(selectedMinutes * 60)
     window.sessionStorage.removeItem(timerStorageKey)
+    sessionKeyRef.current = ''
+    setPendingSessionDuration(0)
     setNotice('')
   }
 
@@ -202,13 +231,13 @@ export default function StudyPlannerPage() {
         <div className="study-timer-face" role="timer" aria-live="off">{formatClock(remainingSeconds)}</div>
         <p className="study-timer-caption">{isRunning ? 'You are doing great. Stay with this one thing.' : isActive ? 'Paused. Take a breath, then continue.' : remainingSeconds === 0 ? 'Session complete. Nice work!' : 'A quiet block of time, just for you.'}</p>
         <div className="study-session-presets" aria-label="Choose focus duration">
-          {sessionChoices.map((minutes) => <button type="button" className={selectedMinutes === minutes ? 'selected' : ''} disabled={isActive} key={minutes} onClick={() => chooseSession(minutes)}>{minutes} min</button>)}
+          {sessionChoices.map((minutes) => <button type="button" className={selectedMinutes === minutes ? 'selected' : ''} disabled={isActive || pendingSessionDuration > 0} key={minutes} onClick={() => chooseSession(minutes)}>{minutes} min</button>)}
         </div>
         <div className="study-timer-actions">
-          <button type="button" className="button button-primary study-main-action" onClick={isRunning ? pause : startOrResume} disabled={loading}>
-            {isRunning ? <><Pause size={17}/> Pause</> : <><Play size={17}/> {isActive ? 'Resume focus' : remainingSeconds === 0 ? 'Start again' : 'Start focus'}</>}
+          <button type="button" className="button button-primary study-main-action" onClick={isRunning ? pause : startOrResume} disabled={loading || pendingSessionDuration > 0}>
+            {isRunning ? <><Pause size={17}/> Pause</> : <><Play size={17}/> {pendingSessionDuration > 0 ? 'Session pending' : isActive ? 'Resume focus' : remainingSeconds === 0 ? 'Start again' : 'Start focus'}</>}
           </button>
-          {isActive ? <button type="button" className="study-secondary-action" onClick={finishEarly}>Finish session</button> : remainingSeconds === 0 ? <button type="button" className="study-secondary-action" onClick={reset}><RotateCcw size={14}/> Reset</button> : null}
+          {pendingSessionDuration > 0 ? <button type="button" className="study-secondary-action" onClick={() => { const key = sessionKeyRef.current || createSessionKey(); sessionKeyRef.current = key; void recordSession(pendingSessionDuration, key) }}>Retry saving session</button> : isActive ? <button type="button" className="study-secondary-action" onClick={finishEarly}>Finish session</button> : remainingSeconds === 0 ? <button type="button" className="study-secondary-action" onClick={reset}><RotateCcw size={14}/> Reset</button> : null}
         </div>
         {notice && <p className="study-feedback study-feedback-success"><CheckCircle2 size={15}/> {notice}</p>}
         {!notice && <p className="study-timer-footnote">You can pause or finish a session at any time.</p>}

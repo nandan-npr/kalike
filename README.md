@@ -107,3 +107,8 @@ npm run test:e2e
 ```
 
 Playwright browser tests start their own frontend and temporary in-memory API, then use Playwright's bundled Chromium. They create only temporary test accounts and test job/contact records.
+
+
+## Scale-readiness
+
+Connection-pool, shared rate-limit, progress-write and study-session retry safeguards are documented in [the 1,000-user staging test plan](docs/scalability/1000-concurrent-users.md). Capacity is not certified until the staged k6 test passes on a production-like staging stack with the matching Atlas region and plan.

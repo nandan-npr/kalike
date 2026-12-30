@@ -1,0 +1,102 @@
+name: KALIKE staging load test
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_vus:
+        description: Maximum virtual users (use 25 for the first staging run)
+        required: true
+        type: choice
+        default: "25"
+        options:
+          - "25"
+          - "50"
+          - "100"
+          - "250"
+          - "500"
+          - "1000"
+      staging_confirmation:
+        description: Confirm the target is a dedicated staging deployment, not production
+        required: true
+        type: choice
+        default: "NO"
+        options:
+          - "NO"
+          - "YES - STAGING ONLY"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kalike-staging-load-test
+  cancel-in-progress: false
+
+jobs:
+  capacity:
+    name: Staged KALIKE student journey
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: staging-load-test
+    env:
+      BASE_URL: ${{ secrets.K6_STAGING_BASE_URL }}
+      K6_USERS_CSV: ${{ secrets.K6_STAGING_USERS_CSV }}
+      K6_USER_PASSWORD: ${{ secrets.K6_STAGING_USER_PASSWORD }}
+      K6_ROADMAP_SLUG: ${{ secrets.K6_STAGING_ROADMAP_SLUG }}
+      K6_TOPIC_ID: ${{ secrets.K6_STAGING_TOPIC_ID }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      K6_USERS_FILE: ${{ runner.temp }}/kalike-k6-users.csv
+      K6_MAX_VUS: ${{ inputs.target_vus }}
+      K6_STAGING_CONFIRMATION: ${{ inputs.staging_confirmation }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Require explicit staging confirmation
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$K6_STAGING_CONFIRMATION" != "YES - STAGING ONLY" ]]; then
+            echo "::error::Select YES - STAGING ONLY before running a load test."
+            exit 1
+          fi
+          if [[ -z "$BASE_URL" || -z "$K6_USERS_CSV" || -z "$K6_USER_PASSWORD" || -z "$K6_ROADMAP_SLUG" || -z "$K6_TOPIC_ID" || -z "$VERCEL_AUTOMATION_BYPASS_SECRET" ]]; then
+            echo "::error::The staging-load-test GitHub environment is missing one or more required secrets."
+            exit 1
+          fi
+          case "$BASE_URL" in
+            https://kalike-rouge.vercel.app|https://kalike-nandan-s-projects4.vercel.app|https://kalike-git-main-nandan-s-projects4.vercel.app)
+              echo "::error::Refusing to run against a known KALIKE production domain."
+              exit 1
+              ;;
+          esac
+          if [[ "$BASE_URL" != https://* || "$BASE_URL" == */ ]]; then
+            echo "::error::K6_STAGING_BASE_URL must be an HTTPS origin without a trailing slash."
+            exit 1
+          fi
+          printf '%s\n' "$K6_USERS_CSV" | tr -d '\r' > "$K6_USERS_FILE"
+          user_count="$(awk 'NF { count += 1 } END { print count + 0 }' "$K6_USERS_FILE")"
+          if (( user_count < K6_MAX_VUS )); then
+            echo "::error::Need at least $K6_MAX_VUS distinct staging users; found $user_count."
+            exit 1
+          fi
+          if (( ${#K6_USER_PASSWORD} < 10 )); then
+            echo "::error::K6_STAGING_USER_PASSWORD must satisfy the API's 10-character minimum."
+            exit 1
+          fi
+          echo "Staging configuration checks passed. Test identities: $user_count. Target VUs: $K6_MAX_VUS."
+
+      - name: Set up k6
+        uses: grafana/setup-k6-action@v1.3.0
+
+      - name: Run staging capacity test
+        run: k6 run k6/kalike-capacity.js
+
+      - name: Upload k6 summary
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: kalike-k6-staging-summary-${{ github.run_id }}
+          path: k6-summary.json
+          if-no-files-found: warn
+          retention-days: 14

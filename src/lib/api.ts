@@ -22,9 +22,9 @@ async function refreshSession() {
   return refreshPromise
 }
 
-export async function apiRequest<T>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal } = {}, retry = true): Promise<{ data: T; meta?: ApiMeta }> {
+export async function apiRequest<T>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal; headers?: HeadersInit } = {}, retry = true): Promise<{ data: T; meta?: ApiMeta }> {
   const url = `${apiBase}${path.startsWith('/') ? path : `/${path}`}`
-  const headers = new Headers()
+  const headers = new Headers(options.headers)
   let body: BodyInit | undefined
   if (options.body instanceof FormData || options.body instanceof Blob || typeof options.body === 'string') body = options.body
   else if (options.body !== undefined) { headers.set('Content-Type', 'application/json'); body = JSON.stringify(options.body) }
@@ -46,7 +46,7 @@ export async function apiRequest<T>(path: string, options: { method?: string; bo
   }
 }
 
-export async function api<T>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal } = {}) {
+export async function api<T>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal; headers?: HeadersInit } = {}) {
   return (await apiRequest<T>(path, options)).data
 }
 

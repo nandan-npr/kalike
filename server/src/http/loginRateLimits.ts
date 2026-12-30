@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto'
 import type { Request } from 'express'
-import { ipKeyGenerator, rateLimit } from 'express-rate-limit'
+import { rateLimit } from 'express-rate-limit'
+import { createSharedRateLimitStore } from './sharedRateLimitStore.js'
 
 export type LoginAudience = 'student' | 'admin'
 
@@ -9,8 +11,9 @@ export const ADMIN_LOGIN_FAILURE_LIMIT = process.env.NODE_ENV === 'test' ? 2 : 8
 
 type RequestWithRateLimit = Request & { rateLimit?: { resetTime?: Date } }
 
-function requestKey(req: Request): string {
-  return ipKeyGenerator(req.ip ?? req.socket.remoteAddress ?? 'unknown')
+function requestKey(req:Request,audience:LoginAudience):string{
+  const email=typeof req.body?.email==='string'?req.body.email.trim().toLowerCase():'unknown'
+  return `${audience}:${createHash('sha256').update(email).digest('hex')}`
 }
 
 function cooldownSeconds(req: Request): number {
@@ -19,10 +22,17 @@ function cooldownSeconds(req: Request): number {
 }
 
 function createLoginLimiter(audience: LoginAudience, limit: number) {
+  const seenKeys=new Set<string>()
+  const keyGenerator=(req:Request)=>{
+    const key=requestKey(req,audience)
+    if(process.env.NODE_ENV==='test')seenKeys.add(key)
+    return key
+  }
   const middleware = rateLimit({
     windowMs: LOGIN_RATE_WINDOW_MS,
     limit,
-    keyGenerator: requestKey,
+    keyGenerator,
+    store:createSharedRateLimitStore(`login-${audience}`,LOGIN_RATE_WINDOW_MS),
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     handler(req, res) {
@@ -38,9 +48,19 @@ function createLoginLimiter(audience: LoginAudience, limit: number) {
 
   return {
     middleware,
-    resetFor: (req: Request) => middleware.resetKey(requestKey(req)),
+    resetFor: (req: Request) => middleware.resetKey(keyGenerator(req)),
+    resetAllForTests: async () => {
+      if(process.env.NODE_ENV!=='test')return
+      await Promise.all([...seenKeys].map((key)=>middleware.resetKey(key)))
+      seenKeys.clear()
+    },
   }
 }
 
 export const studentLoginLimiter = createLoginLimiter('student', STUDENT_LOGIN_FAILURE_LIMIT)
 export const adminLoginLimiter = createLoginLimiter('admin', ADMIN_LOGIN_FAILURE_LIMIT)
+
+export async function resetLoginRateLimitsForTests():Promise<void>{
+  if(process.env.NODE_ENV!=='test')return
+  await Promise.all([studentLoginLimiter.resetAllForTests(),adminLoginLimiter.resetAllForTests()])
+}

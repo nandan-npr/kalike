@@ -1,8 +1,8 @@
-import './setup.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import request from 'supertest'
 import app from '../src/app.js'
 import { ACCESS_COOKIE, hashSecret } from '../src/http/auth.js'
+import { resetLoginRateLimitsForTests } from '../src/http/loginRateLimits.js'
 import { AuthSession } from '../src/models/AuthSession.js'
 import { AuditLog } from '../src/models/AuditLog.js'
 import { CareerRoadmap, SkillRoadmap } from '../src/models/Roadmap.js'
@@ -14,6 +14,7 @@ import { StudentProfile } from '../src/models/StudentProfile.js'
 import { StudentLearningActivity } from '../src/models/StudentLearningActivity.js'
 import { StudentRoadmap } from '../src/models/StudentRoadmap.js'
 import { StudentTopicProgress } from '../src/models/StudentTopicProgress.js'
+import { StudentStudySession } from '../src/models/StudentStudySession.js'
 import { User } from '../src/models/User.js'
 import { hashPassword } from '../src/services/passwords.js'
 
@@ -45,7 +46,7 @@ const fromIp=(ip:string)=>({post:(path:string)=>request(app).post(path).set('X-F
 const jobPayload={company:'Example Systems',title:'Graduate Software Engineer',description:'Build and maintain internal web services.',eligibility:'Bachelor degree or final-year student.',requiredSkills:['TypeScript','SQL'],district:'Bengaluru Urban',city:'Bengaluru',industry:'Technology',experience:'Fresher',employmentType:'Full-time',salary:'',deadline:null,applicationUrl:'https://example.test/careers/graduate-engineer',source:'https://example.test/careers/graduate-engineer',verified:false,verificationDate:null,status:'active',published:false}
 
 describe('KALIKE API',()=>{
-  beforeEach(()=>{resetCapture.token='';resetCapture.contactMessage=null;resetCapture.contactConfigured=true;resetCapture.contactFailure=false})
+  beforeEach(async()=>{resetCapture.token='';resetCapture.contactMessage=null;resetCapture.contactConfigured=true;resetCapture.contactFailure=false;await resetLoginRateLimitsForTests()})
 
   it('keeps student and admin failed-login counters independent',async()=>{
     const student={...studentDefaults,email:'independent-student@example.test'}
@@ -66,7 +67,10 @@ describe('KALIKE API',()=>{
     await fromIp(adminIp).post('/api/v1/auth/admin/login').send({email:adminEmail,password:'incorrect-password'}).expect(401)
     await fromIp(adminIp).post('/api/v1/auth/admin/login').send({email:adminEmail,password:'incorrect-password'}).expect(401)
     await fromIp(adminIp).post('/api/v1/auth/admin/login').send({email:adminEmail,password:'incorrect-password'}).expect(429)
-    await fromIp(adminIp).post('/api/v1/auth/login').send({email:student.email,password:student.password}).expect(200)
+    await fromIp(adminIp).post('/api/v1/auth/login').send({email:student.email,password:student.password}).expect(429)
+    const secondStudent={...studentDefaults,email:'independent-second-student@example.test'}
+    await makeStudent(secondStudent)
+    await fromIp(adminIp).post('/api/v1/auth/login').send({email:secondStudent.email,password:secondStudent.password}).expect(200)
   })
 
   it('clears a login failure allowance after successful authentication',async()=>{
@@ -187,10 +191,10 @@ describe('KALIKE API',()=>{
     expect(mine.body.data.education[0].graduationYear).toBe(2027)
     expect(theirs.body.data.headline).toBe('')
     expect(theirs.body.data.skills).toEqual([])
-    await first.agent.patch('/api/v1/profiles/me').send({skills:['React']}).expect(400)
-    await first.agent.patch('/api/v1/profiles/me').send({careerPreferences:{role:'',location:'Mysuru',type:'Internship'}}).expect(400)
-    await first.agent.patch('/api/v1/profiles/me').send({education:[{school:'Mysuru College'}]}).expect(400)
-    await first.agent.patch('/api/v1/profiles/me').send({mobile:'invalid'}).expect(400)
+    await first.agent.patch('/api/v1/profiles/me').send({skills:['React']}).expect(422)
+    await first.agent.patch('/api/v1/profiles/me').send({careerPreferences:{role:'',location:'Mysuru',type:'Internship'}}).expect(422)
+    await first.agent.patch('/api/v1/profiles/me').send({education:[{school:'Mysuru College'}]}).expect(422)
+    await first.agent.patch('/api/v1/profiles/me').send({mobile:'invalid'}).expect(422)
     expect(await StudentProfile.countDocuments()).toBe(2)
   })
 
@@ -341,6 +345,43 @@ describe('KALIKE API',()=>{
     const admin=await makeAdmin('study-planner-admin@example.test')
     await admin.agent.get('/api/v1/study/overview').expect(403)
     await request(app).get('/api/v1/study/overview').expect(401)
+  })
+
+  it('makes study-session writes idempotent for retries and rejects key reuse with a different duration',async()=>{
+    const student=await makeStudent({email:'study-idempotency@example.test'})
+    const key='study-session-unique-2026-01'
+    await student.agent.post('/api/v1/study/sessions').set('Idempotency-Key',key).send({durationSeconds:900}).expect(201)
+    await student.agent.post('/api/v1/study/sessions').set('Idempotency-Key',key).send({durationSeconds:900}).expect(200)
+    await student.agent.post('/api/v1/study/sessions').set('Idempotency-Key',key).send({durationSeconds:1200}).expect(409)
+    expect(await StudentStudySession.countDocuments({studentId:student.response.body.data.user.id})).toBe(1)
+  })
+
+  it('records one progress transition for concurrent duplicate topic updates',async()=>{
+    const student=await makeStudent({email:'concurrent-progress@example.test'})
+    const topic=await RoadmapTopic.create({canonicalId:'concurrent-topic',title:'Concurrency Basics',description:'Test concurrent progress writes.',learningObjectives:'Atomic updates.',whyItMatters:'Avoid duplicate events.',prerequisiteIds:[],exercise:'Send concurrent requests.',project:'Keep progress consistent.'})
+    const responses=await Promise.all(Array.from({length:8},()=>student.agent.put('/api/v1/progress/topics/concurrent-topic').send({status:'in-progress'})))
+    expect(responses.every((response)=>response.status===200)).toBe(true)
+    expect(await StudentTopicProgress.countDocuments({studentId:student.response.body.data.user.id,canonicalTopicId:topic.canonicalId})).toBe(1)
+    expect(await StudentLearningActivity.countDocuments({studentId:student.response.body.data.user.id,canonicalTopicId:topic.canonicalId})).toBe(1)
+    await student.agent.put('/api/v1/progress/topics/concurrent-topic').send({status:'in-progress'}).expect(200)
+    expect(await StudentLearningActivity.countDocuments({studentId:student.response.body.data.user.id,canonicalTopicId:topic.canonicalId})).toBe(1)
+  })
+
+  it('exposes process liveness independently from database readiness',async()=>{
+    const response=await request(app).get('/api/v1/health/live').expect(200)
+    expect(response.body.data).toEqual({status:'ok'})
+  })
+
+  it('allows different students behind one shared public IP to sign in independently',async()=>{
+    const first=await makeStudent({email:'campus-first@example.test'})
+    const second=await makeStudent({email:'campus-second@example.test'})
+    const sharedIp='203.0.113.80'
+    await fromIp(sharedIp).post('/api/v1/auth/login').send({email:'campus-first@example.test',password:'wrong-password'}).expect(401)
+    await fromIp(sharedIp).post('/api/v1/auth/login').send({email:'campus-second@example.test',password:'wrong-password'}).expect(401)
+    await fromIp(sharedIp).post('/api/v1/auth/login').send({email:'campus-first@example.test',password:'student-pass-2026'}).expect(200)
+    await fromIp(sharedIp).post('/api/v1/auth/login').send({email:'campus-second@example.test',password:'student-pass-2026'}).expect(200)
+    expect(first.response.status).toBe(201)
+    expect(second.response.status).toBe(201)
   })
 
   it('reports the isolated database name in health checks',async()=>{
