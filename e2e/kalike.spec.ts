@@ -158,6 +158,35 @@ test('the seeded API catalog contains all 49 paths and shared topic progress per
   await expect(page).toHaveURL(/\/app\/roadmaps\/frontend-developer$/)
 })
 
+test('roadmap canvas supports zoom, pan and topic selection without moving nodes',async({page})=>{
+  await signUp(page)
+  await page.goto('/app/roadmaps/frontend-developer')
+  const canvas=page.locator('.roadmap-canvas')
+  const pane=canvas.locator('.react-flow__pane')
+  const viewport=canvas.locator('.react-flow__viewport')
+  await expect(canvas).toBeVisible()
+  await expect(canvas.getByRole('button',{name:/zoom in/i})).toBeVisible()
+  await expect(canvas.getByRole('button',{name:/zoom out/i})).toBeVisible()
+  await expect(canvas.getByRole('button',{name:/fit view/i})).toBeVisible()
+
+  const initialZoom=await viewport.evaluate((element)=>getComputedStyle(element).transform)
+  await canvas.getByRole('button',{name:/zoom in/i}).click()
+  await expect.poll(()=>viewport.evaluate((element)=>getComputedStyle(element).transform)).not.toBe(initialZoom)
+
+  const zoomedTransform=await viewport.evaluate((element)=>getComputedStyle(element).transform)
+  const paneBox=await pane.boundingBox()
+  expect(paneBox).not.toBeNull()
+  const startX=paneBox!.x+paneBox!.width*.52
+  const startY=paneBox!.y+18
+  await page.mouse.move(startX,startY)
+  await page.mouse.down()
+  await page.mouse.move(startX+90,startY+65,{steps:8})
+  await page.mouse.up()
+  await expect.poll(()=>viewport.evaluate((element)=>getComputedStyle(element).transform)).not.toBe(zoomedTransform)
+
+  await canvas.getByTestId('rf__node-topic:javascript').getByRole('button',{name:'Open JavaScript'}).click()
+  await expect(page.getByRole('complementary',{name:'JavaScript learning guide'})).toBeVisible()
+})
 test('careers and HR directories show only records returned by the API',async({page})=>{
   await signUp(page)
   await page.goto('/app/careers')

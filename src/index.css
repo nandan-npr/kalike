@@ -1168,3 +1168,20 @@ html[data-theme='dark'] .settings-sessions-loading,html[data-theme='dark'] .sett
 html[data-theme='dark'] .settings-session-footnote,html[data-theme='dark'] .settings-password-hint{color:#b8aa8d}
 
 .workspace-route-loading{min-height:260px;display:grid;place-items:center;padding:28px;color:#81796e;font-size:13px;font-weight:600}
+
+
+/* Interactive roadmap canvas: move the map without changing the topic layout. */
+.roadmap-canvas { overscroll-behavior: contain; }
+.roadmap-canvas .react-flow__pane { cursor: grab; touch-action: none; }
+.roadmap-canvas .react-flow__pane:active,
+.roadmap-canvas .react-flow__pane.dragging { cursor: grabbing; }
+.roadmap-canvas .react-flow__controls { z-index: 6; }
+.roadmap-canvas .react-flow__minimap { cursor: crosshair; }
+.roadmap-canvas .react-flow__minimap svg { touch-action: none; }
+
+@media (max-width: 780px) {
+  .roadmap-canvas { height: min(68vh, 720px); min-height: 460px; }
+  .roadmap-canvas .react-flow__controls { left: 10px; bottom: 10px; }
+  .roadmap-canvas .react-flow__controls-button { width: 36px !important; height: 36px !important; }
+  .roadmap-canvas .react-flow__minimap { right: 8px; bottom: 8px; width: 104px; height: 72px; }
+}
