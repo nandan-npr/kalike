@@ -1182,6 +1182,6 @@ html[data-theme='dark'] .settings-session-footnote,html[data-theme='dark'] .sett
 @media (max-width: 780px) {
   .roadmap-canvas { height: min(68vh, 720px); min-height: 460px; }
   .roadmap-canvas .react-flow__controls { left: 10px; bottom: 10px; }
-  .roadmap-canvas .react-flow__controls-button { width: 36px !important; height: 36px !important; }
+  .roadmap-canvas .react-flow__controls-button { width: 44px !important; height: 44px !important; }
   .roadmap-canvas .react-flow__minimap { right: 8px; bottom: 8px; width: 104px; height: 72px; }
 }

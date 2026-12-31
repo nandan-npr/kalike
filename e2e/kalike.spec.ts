@@ -398,3 +398,19 @@ test('student workspace routes stay within a narrow mobile viewport',async({page
     expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport+1)
   }
 })
+
+test('roadmap zoom controls meet mobile touch target sizing',async({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await signUp(page)
+  await page.goto('/app/roadmaps/frontend-developer')
+  const controls=page.locator('.roadmap-canvas .react-flow__controls-button')
+  await expect(controls.first()).toBeVisible()
+  const count=await controls.count()
+  expect(count).toBeGreaterThanOrEqual(3)
+  for(let index=0;index<count;index+=1){
+    const bounds=await controls.nth(index).boundingBox()
+    expect(bounds).not.toBeNull()
+    expect(bounds!.width).toBeGreaterThanOrEqual(44)
+    expect(bounds!.height).toBeGreaterThanOrEqual(44)
+  }
+})
