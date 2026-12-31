@@ -364,3 +364,25 @@ test('contact form stays honest, and public navigation remains usable on mobile'
   await expect(page).toHaveURL(/\/app\/careers$/)
   await expect(page.getByRole('button',{name:'Open navigation'})).toBeVisible()
 })
+
+test('admin navigation drawer is reachable and closes after navigation on mobile',async({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await signInAdmin(page)
+  const menu=page.getByRole('button',{name:'Open navigation'})
+  await expect(menu).toBeVisible()
+  const bounds=await menu.boundingBox()
+  expect(bounds).not.toBeNull()
+  expect(bounds!.width).toBeGreaterThanOrEqual(44)
+  expect(bounds!.height).toBeGreaterThanOrEqual(44)
+
+  await menu.click()
+  await expect(page.getByRole('button',{name:'Close navigation'})).toHaveAttribute('aria-expanded','true')
+  const navigation=page.getByRole('navigation',{name:'Admin navigation'})
+  await navigation.getByRole('link',{name:'Job Management'}).click()
+  await expect(page).toHaveURL(/\\/admin\\/jobs$/)
+  await expect(page.getByRole('button',{name:'Open navigation'})).toHaveAttribute('aria-expanded','false')
+
+  await page.getByRole('button',{name:'Open navigation'}).click()
+  await page.getByRole('navigation',{name:'Admin navigation'}).getByRole('link',{name:'Public website'}).click()
+  await expect(page).toHaveURL('/')
+})
