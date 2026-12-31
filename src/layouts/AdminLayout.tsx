@@ -20,7 +20,7 @@ export default function AdminLayout() {
   if(user.role!=='admin')return <Navigate to="/app/roadmaps" replace />
   return <div className={`workspace-shell admin-shell ${open?'navigation-open':''}`}>
     <button type="button" className="mobile-menu-button" aria-label={open?'Close navigation':'Open navigation'} aria-expanded={open} aria-controls="admin-navigation" onClick={()=>setOpen(value=>!value)}>{open?<X aria-hidden="true"/>:<Menu aria-hidden="true"/>}</button>
-    {open&&<button type="button" className="sidebar-scrim" aria-label="Close navigation" onClick={close}/>}
+    {open&&<button type="button" className="sidebar-scrim" aria-label="Dismiss navigation overlay" onClick={close}/>}
     <aside id="admin-navigation" className={`workspace-sidebar admin-sidebar ${open?'sidebar-open':''}`}><div className="sidebar-brand"><Brand /><span className="admin-chip">Admin</span></div><div className="sidebar-caption">MANAGEMENT</div><nav className="sidebar-nav" aria-label="Admin navigation">
       <NavLink to="/admin" end onClick={close} className={({isActive}) => `sidebar-link ${isActive ? 'active' : ''}`}><LayoutDashboard size={19} /><span>Dashboard</span></NavLink>
       <NavLink to="/admin/jobs" onClick={close} className={({isActive}) => `sidebar-link ${isActive ? 'active' : ''}`}><BriefcaseBusiness size={19} /><span>Job Management</span></NavLink>
