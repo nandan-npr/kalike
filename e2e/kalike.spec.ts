@@ -438,3 +438,14 @@ test('opening and closing a roadmap topic preserves the learner viewport',async(
   await expect(page.getByRole('complementary',{name:'JavaScript learning guide'})).toHaveCount(0)
   await expect.poll(()=>viewport.evaluate(element=>getComputedStyle(element).transform)).toBe(zoomed)
 })
+
+test('skill roadmap detail is prefetched when its card receives user intent',async({page})=>{
+  await signUp(page)
+  await page.goto('/app/roadmaps')
+  const card=page.locator('a.roadmap-card[href="/app/roadmaps/javascript"]')
+  await expect(card).toBeVisible()
+  const detailRequest=page.waitForRequest(request=>request.url().includes('/api/v1/roadmaps/javascript'))
+  await card.hover()
+  await detailRequest
+  await expect(card).toHaveAttribute('href','/app/roadmaps/javascript')
+})
