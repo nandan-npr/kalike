@@ -10,7 +10,7 @@ export default function AdminLayout() {
   const location=useLocation()
   const [open,setOpen]=useState(false)
   const close=()=>setOpen(false)
-  useEffect(()=>{close()},[location.pathname])
+  useEffect(()=>{setOpen(false)},[location.pathname])
   const [logoutMessage,setLogoutMessage]=useState('')
   const [loggingOut,setLoggingOut]=useState(false)
   const signOut=async()=>{setLoggingOut(true);setLogoutMessage('');try{await logout();navigate('/admin/login',{replace:true})}catch(error){setLogoutMessage(error instanceof Error?error.message:'Sign out failed. Please try again.')}finally{setLoggingOut(false)}}
