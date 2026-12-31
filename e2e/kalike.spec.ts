@@ -33,7 +33,7 @@ async function signInAdmin(page:Page){
   await page.getByLabel('Email address').fill('admin@e2e.kalike.test')
   await page.getByLabel('Password',{exact:true}).fill('e2e-admin-pass-2026')
   await page.getByRole('button',{name:'Sign in to admin'}).click()
-  await expect(page).toHaveURL(new RegExp('/admin/jobs$'))
+  await expect(page).toHaveURL(new RegExp('/admin$'))
 }
 
 test('public pages load and student and admin areas require sign-in',async({page})=>{
@@ -42,7 +42,7 @@ test('public pages load and student and admin areas require sign-in',async({page
   await page.goto('/app/account')
   await expect(page).toHaveURL(/\/signin$/)
   await page.goto('/admin')
-  await expect(page).toHaveURL(new RegExp('/admin/jobs$'))
+  await expect(page).toHaveURL(new RegExp('/admin/login$'))
   await page.goto('/missing-page')
   await expect(page.getByRole('heading',{name:'We can’t find that page.'})).toBeVisible()
 })
