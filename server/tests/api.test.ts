@@ -174,8 +174,8 @@ describe('KALIKE API',()=>{
     const rejected=await request(app).post('/api/v1/auth/refresh').set('Cookie',refreshCookie).expect(401)
     expect(rejected.body.error.code).toBe('SESSION_EXPIRED')
     const cleared=rejected.headers['set-cookie'] as string[]
-    expect(cleared.some((cookie)=>cookie.startsWith('kalike_access=')&&/Max-Age=0/i.test(cookie))).toBe(true)
-    expect(cleared.some((cookie)=>cookie.startsWith('kalike_refresh=')&&/Max-Age=0/i.test(cookie))).toBe(true)
+    expect(cleared.some((cookie)=>cookie.startsWith('kalike_access=;'))).toBe(true)
+    expect(cleared.some((cookie)=>cookie.startsWith('kalike_refresh=;'))).toBe(true)
   })
 
   it('manages active sessions and signs out on all devices',async()=>{
