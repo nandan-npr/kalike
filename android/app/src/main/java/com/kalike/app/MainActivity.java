@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -20,8 +21,13 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
+import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.Locale;
@@ -35,6 +41,9 @@ public final class MainActivity extends Activity {
 
     private WebView webView;
     private ProgressBar progressBar;
+    private View offlinePanel;
+    private boolean mainFrameLoadFailed;
+    private OnBackInvokedCallback backInvokedCallback;
     private ValueCallback<Uri[]> fileChooserCallback;
     private String configuredHost;
 
@@ -99,6 +108,11 @@ public final class MainActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 dp(3)
         ));
+        offlinePanel = createOfflinePanel();
+        root.addView(offlinePanel, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+        ));
         setContentView(root);
 
         if (Build.VERSION.SDK_INT >= 35) {
@@ -112,6 +126,11 @@ public final class MainActivity extends Activity {
         webView.setWebViewClient(new KalikeWebViewClient());
         webView.setWebChromeClient(new KalikeChromeClient());
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
+        if (Build.VERSION.SDK_INT >= 33) {
+            backInvokedCallback = this::handleBackNavigation;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, backInvokedCallback);
+        }
 
         if (savedInstanceState != null && webView.restoreState(savedInstanceState) != null) {
             return;
@@ -121,6 +140,57 @@ public final class MainActivity extends Activity {
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private View createOfflinePanel() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER);
+        panel.setPadding(dp(28), dp(28), dp(28), dp(28));
+        panel.setBackgroundColor(Color.WHITE);
+        panel.setVisibility(View.GONE);
+
+        TextView title = new TextView(this);
+        title.setText("You’re offline");
+        title.setTextColor(Color.rgb(48, 42, 37));
+        title.setTextSize(22);
+        title.setGravity(Gravity.CENTER);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+
+        TextView message = new TextView(this);
+        message.setText("KALIKE couldn’t load this page. Check your internet connection, then try again.");
+        message.setTextColor(Color.rgb(105, 98, 90));
+        message.setTextSize(14);
+        message.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams messageParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        messageParams.topMargin = dp(12);
+
+        Button retry = new Button(this);
+        retry.setText("Try again");
+        retry.setTextColor(Color.WHITE);
+        retry.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(173, 29, 23)));
+        retry.setOnClickListener(view -> {
+            mainFrameLoadFailed = false;
+            panel.setVisibility(View.GONE);
+            webView.reload();
+        });
+        LinearLayout.LayoutParams retryParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        retryParams.topMargin = dp(20);
+
+        panel.addView(title);
+        panel.addView(message, messageParams);
+        panel.addView(retry, retryParams);
+        return panel;
+    }
+
+    private void handleBackNavigation() {
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            finish();
+        }
     }
 
     private boolean isTrustedHost(String host) {
@@ -244,12 +314,16 @@ public final class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) webView.goBack();
+        if (Build.VERSION.SDK_INT < 33) handleBackNavigation();
         else super.onBackPressed();
     }
 
     @Override
     protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= 33 && backInvokedCallback != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backInvokedCallback);
+            backInvokedCallback = null;
+        }
         if (fileChooserCallback != null) {
             fileChooserCallback.onReceiveValue(null);
             fileChooserCallback = null;
@@ -306,9 +380,16 @@ public final class MainActivity extends Activity {
         }
 
         @Override
+        public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+            super.onPageStarted(view, url, favicon);
+            mainFrameLoadFailed = false;
+            if (offlinePanel != null) offlinePanel.setVisibility(View.GONE);
+        }
+
+        @Override
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
-            if (isTrustedPage(view)) installNativeDraftInterceptor(view);
+            if (!mainFrameLoadFailed && isTrustedPage(view)) installNativeDraftInterceptor(view);
         }
 
         @Override
@@ -323,9 +404,8 @@ public final class MainActivity extends Activity {
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             super.onReceivedError(view, request, error);
             if (request.isForMainFrame()) {
-                Toast.makeText(MainActivity.this,
-                        "KALIKE could not load. Check your internet connection and retry.",
-                        Toast.LENGTH_LONG).show();
+                mainFrameLoadFailed = true;
+                if (offlinePanel != null) offlinePanel.setVisibility(View.VISIBLE);
             }
         }
     }
