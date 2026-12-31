@@ -34,7 +34,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: boolean 
   static getDerivedStateFromError() { return { error: true } }
   componentDidCatch(error: Error, info: ErrorInfo) { console.error('KALIKE application error', error, info) }
   render() {
-    if (this.state.error) return <main className="error-page"><h1>Something went wrong</h1><p>The page could not be displayed. Your local session data is unchanged.</p><Link className="button button-primary" to="/">Return to KALIKE</Link></main>
+    if (this.state.error) return <main className="error-page"><h1>Something went wrong</h1><p>The page could not be displayed. Your local session data is unchanged.</p><div className="button-row"><button type="button" className="button button-primary" onClick={() => window.location.reload()}>Reload KALIKE</button><Link className="button button-outline" to="/">Return to KALIKE</Link></div></main>
     return this.props.children
   }
 }
@@ -65,7 +65,8 @@ function NotFound() {
 }
 
 export default function App() {
-  return <ErrorBoundary><RouteMetadata /><ThemeSync /><PWAInstall /><Suspense fallback={<div className="loading-page" role="status">Loading KALIKE…</div>}><Routes>
+  const location = useLocation()
+  return <ErrorBoundary key={location.pathname}><RouteMetadata /><ThemeSync /><PWAInstall /><Suspense fallback={<div className="loading-page" role="status">Loading KALIKE…</div>}><Routes>
     <Route element={<PublicLayout />}>
       <Route path="/" element={<HomePage />} />
       <Route path="/about" element={<AboutPage />} />
