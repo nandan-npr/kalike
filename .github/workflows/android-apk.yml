@@ -42,7 +42,7 @@ jobs:
 
       - name: Build debug APK for the production KALIKE website
         working-directory: android
-        run: ./gradlew --no-daemon --stacktrace assembleDebug -PwebAppUrl=https://kalike-rouge.vercel.app
+        run: ./gradlew --no-daemon --stacktrace assembleDebug -PwebAppUrl=https://kalike-karnataka.vercel.app
 
       - name: Verify APK output
         run: test -s android/app/build/outputs/apk/debug/app-debug.apk
