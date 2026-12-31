@@ -1,10 +1,10 @@
-import { useState, type MouseEvent } from 'react'
+import { useState } from 'react'
 import { Check, Copy, ExternalLink, Mail, MapPin } from 'lucide-react'
 import { BackendNotice, EmptyState, PageTitle } from '../components/Common'
 import { apiRequest } from '../lib/api'
 import { useApiQuery } from '../lib/useApiQuery'
 import { useAuth } from '../lib/authContext'
-import { buildGmailComposeUrl, buildProfessionalOutreachMessage, isValidOutreachEmail } from '../lib/referralEmail'
+import { buildResearchDraftUrl, isValidOutreachEmail } from '../lib/referralEmail'
 
 type ResearchLead={
   id:string
@@ -54,16 +54,6 @@ export default function EmployeeReferralsPage(){
     try{await navigator.clipboard.writeText(email);setCopiedEmail(email)}
     catch{setCopiedEmail('');setCopyError('Could not copy the address. You can select and copy it from the profile card.')}
   }
-  const draftResearchMessage=(event:MouseEvent<HTMLButtonElement>,lead:ResearchLead)=>{
-    event.stopPropagation()
-    const recipient=lead.publicEmail.trim()
-    if(!isValidOutreachEmail(recipient))return
-    const role=jobRole.trim()||'[Target Role]'
-    const subject=`Career Guidance / Referral Inquiry – ${role} at ${lead.company}`
-    const body=buildProfessionalOutreachMessage(lead.name,lead.company,role)
-    window.open(buildGmailComposeUrl(recipient,subject,body),'_blank','noopener,noreferrer')
-  }
-
   return <div className="discovery-page referral-page">
     <PageTitle eyebrow="Employee directory" title="Employee Referrals" description="Browse verified KALIKE contacts and public research profiles." />
     <div className="referral-filters" aria-label="Search employee referrals">
@@ -87,9 +77,9 @@ export default function EmployeeReferralsPage(){
             <p className="referral-role"><b>{lead.designation}</b><span>{lead.company}</span></p>
             <div className="referral-facts"><span><MapPin size={14}/>{lead.location}</span></div>
             <div className="referral-card-footer research-card-footer">
-              <div className="public-email-actions"><a href={`mailto:${encodeURIComponent(lead.publicEmail)}`}>{lead.publicEmail}</a><button className="icon-button" aria-label={`Copy ${lead.publicEmail}`} onClick={()=>void copyPublicEmail(lead.publicEmail)}>{copiedEmail===lead.publicEmail?<Check size={15}/>:<Copy size={15}/>}</button></div>
+              <div className="public-email-actions"><a href={`mailto:${lead.publicEmail.trim()}`}>{lead.publicEmail}</a><button className="icon-button" aria-label={`Copy ${lead.publicEmail}`} onClick={()=>void copyPublicEmail(lead.publicEmail)}>{copiedEmail===lead.publicEmail?<Check size={15}/>:<Copy size={15}/>}</button></div>
               {lead.publicEmailSourceUrl&&<a href={lead.publicEmailSourceUrl} target="_blank" rel="noopener noreferrer">Email source <ExternalLink size={14}/></a>}
-              <button type="button" aria-label={`Draft a message to ${lead.name}`} title="Opens an editable Gmail compose draft" className="button button-primary" onClick={(event)=>draftResearchMessage(event,lead)}><Mail size={15}/> Draft Message</button>
+              <a aria-label={`Draft a message to ${lead.name}`} title="Opens your phone’s email app with an editable draft. KALIKE never sends it." className="button button-primary" href={buildResearchDraftUrl(lead.publicEmail,lead.name,lead.company,jobRole,navigator.userAgent)}><Mail size={15}/> Draft Message</a>
             </div>
           </article>
         })}</div>}

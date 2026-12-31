@@ -238,12 +238,12 @@ test('employee referral name and company search filters public research profiles
   await expect(researchResults).toHaveCount(3)
 })
 
-test('public research profiles require a valid email and open an editable Gmail draft',async({page})=>{
-  await signUp(page)
+test('native Android KALIKE opens the email draft through its app handoff URL',async({page})=>{
   await page.addInitScript(()=>{
-    Object.defineProperty(window,'__lastOpenedUrl',{configurable:true,writable:true,value:''})
-    Object.defineProperty(window,'open',{configurable:true,value:(url:string)=>{(window as Window & {__lastOpenedUrl:string}).__lastOpenedUrl=url;return null}})
+    Object.defineProperty(navigator,'userAgent',{configurable:true,get:()=> 'Mozilla/5.0 (Linux; Android 16; Pixel 8) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36 KALIKEAndroidApp/1.0'})
   })
+  await signUp(page)
+  await page.setViewportSize({width:390,height:844})
   await page.route('**/api/v1/employee-leads**',async(route)=>route.fulfill({
     status:200,
     contentType:'application/json',
@@ -259,16 +259,15 @@ test('public research profiles require a valid email and open an editable Gmail 
   await expect(researchDirectory.getByRole('heading',{name:'LinkedIn Only'})).toHaveCount(0)
   await expect(researchDirectory.getByRole('heading',{name:'Invalid Email'})).toHaveCount(0)
   await page.getByLabel('Target role for your message draft').fill('Frontend Engineer')
-  await researchDirectory.getByRole('button',{name:'Draft a message to Meera Shah'}).click()
-  const composeUrl=new URL(await page.evaluate(()=>((window as Window & {__lastOpenedUrl:string}).__lastOpenedUrl)))
-  expect(composeUrl.origin).toBe('https://mail.google.com')
-  expect(composeUrl.searchParams.get('view')).toBe('cm')
-  expect(composeUrl.searchParams.get('to')).toBe('meera.public@gmail.com')
-  expect(composeUrl.searchParams.get('su')).toContain('Frontend Engineer')
-  expect(composeUrl.searchParams.get('body')).toContain('[Your Name]')
-  expect(composeUrl.searchParams.get('body')).toContain('[Your Skills]')
+  const draftLink=researchDirectory.getByRole('link',{name:'Draft a message to Meera Shah'})
+  const draftHref=await draftLink.getAttribute('href')
+  expect(draftHref?.startsWith('kalike-email://draft?')).toBe(true)
+  const params=new URL(draftHref!).searchParams
+  expect(params.get('to')).toBe('meera.public@gmail.com')
+  expect(params.get('subject')).toContain('Frontend Engineer')
+  expect(params.get('body')).toContain('[Your Name]')
+  expect(params.get('body')).toContain('[Your Skills]')
 })
-
 test('admin job management publishes, searches, edits and deletes database records',async({page,browser})=>{
   await signInAdmin(page)
   await page.getByRole('link',{name:'Job Management',exact:true}).click()

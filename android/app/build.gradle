@@ -1,0 +1,32 @@
+plugins {
+    id "com.android.application"
+}
+
+def webAppUrl = (project.findProperty("webAppUrl") ?: "https://kalike-karnataka.vercel.app").toString()
+if (!webAppUrl.startsWith("https://")) {
+    throw new GradleException("KALIKE webAppUrl must use HTTPS.")
+}
+
+android {
+    namespace "com.kalike.app"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.kalike.mobile"
+        minSdk 26
+        targetSdk 36
+        versionCode 3
+        versionName "1.0.2"
+
+        buildConfigField "String", "WEB_APP_URL", '"' + webAppUrl + '"'
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
