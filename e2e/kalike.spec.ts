@@ -386,3 +386,15 @@ test('admin navigation drawer is reachable and closes after navigation on mobile
   await page.getByRole('navigation',{name:'Admin navigation'}).getByRole('link',{name:'Public website'}).click()
   await expect(page).toHaveURL('/')
 })
+
+test('student workspace routes stay within a narrow mobile viewport',async({page})=>{
+  await page.setViewportSize({width:360,height:800})
+  await signUp(page)
+  const routes=['/app/my-learning','/app/study-planner','/app/roadmaps','/app/roadmaps/frontend-developer','/app/careers','/app/hr-contacts','/app/employee-referrals','/app/account','/app/settings']
+  for(const route of routes){
+    await page.goto(route)
+    await expect(page.locator('main').last()).toBeVisible()
+    const dimensions=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,content:document.documentElement.scrollWidth}))
+    expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport+1)
+  }
+})
