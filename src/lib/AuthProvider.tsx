@@ -31,7 +31,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     for (let attempt = 0; attempt <= SESSION_RETRY_DELAYS.length; attempt += 1) {
       try {
-        const result = await api<{ user: AuthUser }>('/auth/me')
+        const result = await api<{ user: AuthUser }>('/auth/me', { timeoutMs: 8000 })
         setUser(result.user)
         setServerAvailable(true)
         setAuthError(null)
