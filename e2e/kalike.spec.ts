@@ -105,7 +105,7 @@ test('profile updates and private PDF upload, download and delete reach the API'
   await page.locator('input[name="headline"]').fill('Computer science student')
   await page.locator('textarea[name="about"]').fill('I am interested in building accessible web applications.')
   await page.getByRole('button',{name:'Save section'}).click()
-  await expect(page.getByText('Your profile has been updated.')).toBeVisible()
+  await expect(page.getByText('Changes saved to your account.')).toBeVisible()
   await page.getByRole('button',{name:'Edit Profile'}).click()
 
   await page.getByRole('button',{name:/College & education/}).click()
@@ -115,13 +115,13 @@ test('profile updates and private PDF upload, download and delete reach the API'
   await page.locator('input[name="graduationYear"]').fill('2027')
   await page.locator('input[name="district"]').fill('Mysuru')
   await page.getByRole('button',{name:'Save section'}).click()
-  await expect(page.getByText('Your profile has been updated.')).toBeVisible()
+  await expect(page.getByText('Changes saved to your account.')).toBeVisible()
   await page.getByRole('button',{name:'Edit Profile'}).click()
 
   await page.getByRole('button',{name:'Skills',exact:false}).click()
   await page.locator('textarea[name="skills"]').fill('JavaScript, SQL, Accessibility')
   await page.getByRole('button',{name:'Save section'}).click()
-  await expect(page.getByText('Your profile has been updated.')).toBeVisible()
+  await expect(page.getByText('Changes saved to your account.')).toBeVisible()
   await page.getByRole('button',{name:'Edit Profile'}).click()
 
   await page.getByRole('button',{name:'Resume',exact:false}).click()
