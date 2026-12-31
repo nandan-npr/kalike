@@ -78,11 +78,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const logout = useCallback(async () => {
     try {
       await api('/auth/logout', { method: 'POST' })
-      restoreStarted.current = false
       setUser(null); setLoading(false); setAuthError(null)
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        restoreStarted.current = false
         setUser(null); setLoading(false); setAuthError(null)
         return
       }
@@ -91,7 +89,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [])
   const logoutAll = useCallback(async () => {
     await api('/auth/logout-all', { method: 'POST' })
-    restoreStarted.current = false
     setUser(null); setLoading(false); setAuthError(null)
   }, [])
 
