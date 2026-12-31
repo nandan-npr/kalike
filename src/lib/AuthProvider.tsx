@@ -4,6 +4,16 @@ import { AuthContext } from './authContext'
 import type { AuthProviderProps, AuthUser } from './authContext'
 import { useProgressStore } from './progress'
 
+const SESSION_RETRY_DELAYS = [500, 1200, 2500]
+
+function isTransientSessionError(error: unknown) {
+  return error instanceof ApiError && (error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504)
+}
+
+function wait(milliseconds: number) {
+  return new Promise((resolve) => window.setTimeout(resolve, milliseconds))
+}
+
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)
@@ -11,16 +21,28 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [authError, setAuthError] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
-    try {
-      const result = await api<{ user: AuthUser }>('/auth/me')
-      setUser(result.user); setServerAvailable(true); setAuthError(null)
-      return result.user
-    } catch (error) {
-      setUser(null)
-      setServerAvailable(!(error instanceof ApiError) || error.status !== 0)
-      setAuthError(error instanceof ApiError && error.status !== 401 ? error.message : null)
-      return null
-    } finally { setLoading(false) }
+    setLoading(true)
+    setAuthError(null)
+    let lastError: unknown
+
+    for (let attempt = 0; attempt <= SESSION_RETRY_DELAYS.length; attempt += 1) {
+      try {
+        const result = await api<{ user: AuthUser }>('/auth/me')
+        setUser(result.user)
+        setServerAvailable(true)
+        setAuthError(null)
+        return result.user
+      } catch (error) {
+        lastError = error
+        if (!isTransientSessionError(error) || attempt === SESSION_RETRY_DELAYS.length) break
+        await wait(SESSION_RETRY_DELAYS[attempt]!)
+      }
+    }
+
+    setUser(null)
+    setServerAvailable(!(lastError instanceof ApiError) || lastError.status !== 0)
+    setAuthError(lastError instanceof ApiError && lastError.status !== 401 ? lastError.message : null)
+    return null
   }, [])
 
   useEffect(() => {
