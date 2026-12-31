@@ -101,8 +101,6 @@ public final class MainActivity extends Activity {
         ));
         setContentView(root);
 
-        // Android 15+ enforces edge-to-edge for apps targeting API 35+.
-        // Keep web content inside system bars without altering the responsive web layout.
         if (Build.VERSION.SDK_INT >= 35) {
             root.setOnApplyWindowInsetsListener((view, insets) -> {
                 android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
@@ -129,6 +127,7 @@ public final class MainActivity extends Activity {
         if (host == null) return false;
         String normalized = host.toLowerCase(Locale.ROOT);
         return normalized.equals(configuredHost.toLowerCase(Locale.ROOT))
+                || normalized.equals("kalike-karnataka.vercel.app")
                 || normalized.equals("kalike-rouge.vercel.app")
                 || normalized.equals("kalike-nandan-s-projects4.vercel.app")
                 || normalized.equals("kalike-git-main-nandan-s-projects4.vercel.app");
@@ -141,9 +140,6 @@ public final class MainActivity extends Activity {
     }
 
     private void installNativeDraftInterceptor(WebView view) {
-        // The current production website still emits a Gmail-web compose URL
-        // from window.open(). Convert that legacy action to a native route inside
-        // the trusted Android container; never navigate to the Gmail website.
         String script =
                 "(function() {" +
                 "  if (window.__kalikeNativeDraftInterceptor) return;" +
@@ -170,15 +166,12 @@ public final class MainActivity extends Activity {
     }
 
     private boolean handleNativeDraft(Uri uri, boolean mainFrame, WebView view) {
-        // Only a top-level page from the configured KALIKE origin can invoke this action.
         if (!mainFrame || !isTrustedPage(view) || !"draft".equalsIgnoreCase(uri.getHost())) {
             return true;
         }
 
-        String recipient = uri.getQueryParameter("to");
-        String subject = uri.getQueryParameter("subject");
-        String body = uri.getQueryParameter("body");
-        openEmailDraft(recipient, subject, body);
+        openEmailDraft(uri.getQueryParameter("to"), uri.getQueryParameter("subject"),
+                uri.getQueryParameter("body"));
         return true;
     }
 
@@ -201,18 +194,18 @@ public final class MainActivity extends Activity {
         gmailIntent.setPackage(GMAIL_PACKAGE);
 
         try {
-            // Native Android launches Gmail directly. No browser URL or Gmail-web fallback is used.
             startActivity(gmailIntent);
             return;
         } catch (ActivityNotFoundException ignored) {
-            // Gmail may be uninstalled or disabled. Offer another installed email app.
+            // Offer another installed email app if Gmail is unavailable.
         }
 
-        Intent chooserIntent = createMailIntent(mailtoUri, to, safeSubject, safeBody);
         try {
-            startActivity(Intent.createChooser(chooserIntent, "Choose an email app"));
+            startActivity(Intent.createChooser(createMailIntent(mailtoUri, to, safeSubject, safeBody),
+                    "Choose an email app"));
         } catch (ActivityNotFoundException exception) {
-            Toast.makeText(this, "Install Gmail or another email app to create this draft.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Install Gmail or another email app to create this draft.",
+                    Toast.LENGTH_LONG).show();
         }
     }
 
@@ -251,11 +244,8 @@ public final class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
-        }
+        if (webView != null && webView.canGoBack()) webView.goBack();
+        else super.onBackPressed();
     }
 
     @Override
@@ -283,20 +273,13 @@ public final class MainActivity extends Activity {
             if ("kalike-email".equals(scheme)) {
                 return handleNativeDraft(uri, request.isForMainFrame(), view);
             }
+            if (!request.isForMainFrame()) return false;
 
-            if (!request.isForMainFrame()) {
-                return false;
-            }
-
-            if ("https".equals(scheme)
-                    && "mail.google.com".equalsIgnoreCase(uri.getHost())
+            if ("https".equals(scheme) && "mail.google.com".equalsIgnoreCase(uri.getHost())
                     && "cm".equals(uri.getQueryParameter("view"))) {
                 if (!isTrustedPage(view)) return true;
-                openEmailDraft(
-                        uri.getQueryParameter("to"),
-                        uri.getQueryParameter("su"),
-                        uri.getQueryParameter("body")
-                );
+                openEmailDraft(uri.getQueryParameter("to"), uri.getQueryParameter("su"),
+                        uri.getQueryParameter("body"));
                 return true;
             }
 
@@ -310,31 +293,22 @@ public final class MainActivity extends Activity {
                 if (recipient != null) openEmailDraft(Uri.decode(recipient), "", "");
                 return true;
             }
-
             if ("tel".equals(scheme)) {
                 openExternal(uri);
                 return true;
             }
-
-            if ("https".equals(scheme) && isTrustedHost(uri.getHost())) {
-                return false;
-            }
-
+            if ("https".equals(scheme) && isTrustedHost(uri.getHost())) return false;
             if ("https".equals(scheme)) {
                 openExternal(uri);
                 return true;
             }
-
-            // Never dispatch arbitrary custom schemes from remote page content.
             return true;
         }
 
         @Override
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
-            if (isTrustedPage(view)) {
-                installNativeDraftInterceptor(view);
-            }
+            if (isTrustedPage(view)) installNativeDraftInterceptor(view);
         }
 
         @Override
@@ -342,8 +316,7 @@ public final class MainActivity extends Activity {
                                        android.net.http.SslError error) {
             handler.cancel();
             Toast.makeText(MainActivity.this,
-                    "Secure connection failed. Please retry on a trusted network.",
-                    Toast.LENGTH_LONG).show();
+                    "Secure connection failed. Please retry on a trusted network.", Toast.LENGTH_LONG).show();
         }
 
         @Override
@@ -369,16 +342,13 @@ public final class MainActivity extends Activity {
                                          FileChooserParams fileChooserParams) {
             if (fileChooserCallback != null) fileChooserCallback.onReceiveValue(null);
             fileChooserCallback = callback;
-
             try {
-                Intent chooser = fileChooserParams.createIntent();
-                startActivityForResult(chooser, FILE_CHOOSER_REQUEST);
+                startActivityForResult(fileChooserParams.createIntent(), FILE_CHOOSER_REQUEST);
                 return true;
             } catch (ActivityNotFoundException exception) {
                 fileChooserCallback = null;
                 callback.onReceiveValue(null);
-                Toast.makeText(MainActivity.this,
-                        "No file picker is available on this device.",
+                Toast.makeText(MainActivity.this, "No file picker is available on this device.",
                         Toast.LENGTH_LONG).show();
                 return true;
             }
