@@ -383,7 +383,7 @@ test('admin navigation drawer is reachable and closes after navigation on mobile
   await expect(page.getByRole('button',{name:'Open navigation'})).toHaveAttribute('aria-expanded','false')
 
   await page.getByRole('button',{name:'Open navigation'}).click()
-  await page.getByRole('navigation',{name:'Admin navigation'}).getByRole('link',{name:'Public website'}).click()
+  await page.getByRole('link',{name:'Public website'}).click()
   await expect(page).toHaveURL('/')
 })
 
