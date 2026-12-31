@@ -33,7 +33,7 @@ async function signInAdmin(page:Page){
   await page.getByLabel('Email address').fill('admin@e2e.kalike.test')
   await page.getByLabel('Password',{exact:true}).fill('e2e-admin-pass-2026')
   await page.getByRole('button',{name:'Sign in to admin'}).click()
-  await expect(page).toHaveURL(/\/admin$/)
+  await expect(page).toHaveURL(new RegExp('/admin$'))
 }
 
 test('public pages load and student and admin areas require sign-in',async({page})=>{
@@ -42,7 +42,7 @@ test('public pages load and student and admin areas require sign-in',async({page
   await page.goto('/app/account')
   await expect(page).toHaveURL(/\/signin$/)
   await page.goto('/admin')
-  await expect(page).toHaveURL(/\/admin\/login$/)
+  await expect(page).toHaveURL(new RegExp('/admin/login$'))
   await page.goto('/missing-page')
   await expect(page.getByRole('heading',{name:'We can’t find that page.'})).toBeVisible()
 })
@@ -363,4 +363,38 @@ test('contact form stays honest, and public navigation remains usable on mobile'
   await page.getByRole('navigation',{name:'Student navigation'}).getByRole('link',{name:'Careers'}).click()
   await expect(page).toHaveURL(/\/app\/careers$/)
   await expect(page.getByRole('button',{name:'Open navigation'})).toBeVisible()
+})
+
+test('admin navigation drawer is reachable and closes after navigation on mobile',async({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await signInAdmin(page)
+  const menu=page.getByRole('button',{name:'Open navigation'})
+  await expect(menu).toBeVisible()
+  const bounds=await menu.boundingBox()
+  expect(bounds).not.toBeNull()
+  expect(bounds!.width).toBeGreaterThanOrEqual(44)
+  expect(bounds!.height).toBeGreaterThanOrEqual(44)
+
+  await menu.click()
+  await expect(page.getByRole('button',{name:'Close navigation'})).toHaveAttribute('aria-expanded','true')
+  const navigation=page.getByRole('navigation',{name:'Admin navigation'})
+  await navigation.getByRole('link',{name:'Job Management'}).click()
+  await expect(page).toHaveURL(new RegExp('/admin/jobs$'))
+  await expect(page.getByRole('button',{name:'Open navigation'})).toHaveAttribute('aria-expanded','false')
+
+  await page.getByRole('button',{name:'Open navigation'}).click()
+  await page.getByRole('link',{name:'Public website'}).click()
+  await expect(page).toHaveURL('/')
+})
+
+test('student workspace routes stay within a narrow mobile viewport',async({page})=>{
+  await page.setViewportSize({width:360,height:800})
+  await signUp(page)
+  const routes=['/app/my-learning','/app/study-planner','/app/roadmaps','/app/roadmaps/frontend-developer','/app/careers','/app/hr-contacts','/app/employee-referrals','/app/account','/app/settings']
+  for(const route of routes){
+    await page.goto(route)
+    await expect(page.locator('main').last()).toBeVisible()
+    const dimensions=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,content:document.documentElement.scrollWidth}))
+    expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport+1)
+  }
 })
