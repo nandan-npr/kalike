@@ -98,7 +98,7 @@ export default function AccountPage(){
 
   const save=async(body:Record<string,unknown>)=>{
     setSaving(true);setFeedback('')
-    try{const savedProfile=await api<StudentProfile>('/profiles/me',{method:'PATCH',body});accountQuery.setData((current)=>({profile:savedProfile,resume:current?.resume??null}));applyProfile(savedProfile);setFeedback('saved');setIsEditing(false)}
+    try{const savedProfile=await api<StudentProfile>('/profiles/me',{method:'PATCH',body});accountQuery.setData((current)=>({profile:savedProfile,resume:current?.resume??null}));applyProfile(savedProfile);setFeedback('saved')}
     catch(error){setFeedback(error instanceof Error?error.message:'Your changes could not be saved.')}
     finally{setSaving(false)}
   }
