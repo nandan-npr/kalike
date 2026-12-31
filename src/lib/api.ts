@@ -1,5 +1,6 @@
 export type ApiMeta = { page?: number; limit?: number; total?: number; pages?: number }
 type ApiEnvelope<T> = { data: T; meta?: ApiMeta; error?: { code?: string; message?: string; details?: unknown; retryAfterSeconds?: number } }
+type ApiOptions = { method?: string; body?: unknown; signal?: AbortSignal; headers?: HeadersInit; timeoutMs?: number }
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL ?? '/api/v1').replace(/\/$/, '')
 
@@ -10,11 +11,34 @@ export class ApiError extends Error {
   }
 }
 
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 20000) {
+  const controller = new AbortController()
+  let timedOut = false
+  const timeout = window.setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, timeoutMs)
+  const externalSignal = init.signal
+  const abortFromCaller = () => controller.abort(externalSignal?.reason)
+  if (externalSignal?.aborted) abortFromCaller()
+  else externalSignal?.addEventListener('abort', abortFromCaller, { once: true })
+
+  try {
+    return await fetch(url, { ...init, signal: controller.signal })
+  } catch (error) {
+    if (timedOut) throw new ApiError('The server took too long to respond. Please try again.', 0, 'API_TIMEOUT')
+    throw error
+  } finally {
+    window.clearTimeout(timeout)
+    externalSignal?.removeEventListener('abort', abortFromCaller)
+  }
+}
+
 let refreshPromise: Promise<boolean> | null = null
 const noRefreshPaths = new Set(['/auth/login', '/auth/admin/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password', '/auth/refresh'])
 async function refreshSession() {
   if (!refreshPromise) {
-    refreshPromise = fetch(`${apiBase}/auth/refresh`, { method: 'POST', credentials: 'include' })
+    refreshPromise = fetchWithTimeout(`${apiBase}/auth/refresh`, { method: 'POST', credentials: 'include' }, 8000)
       .then((response) => response.ok)
       .catch(() => false)
       .finally(() => { refreshPromise = null })
@@ -22,14 +46,14 @@ async function refreshSession() {
   return refreshPromise
 }
 
-export async function apiRequest<T>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal; headers?: HeadersInit } = {}, retry = true): Promise<{ data: T; meta?: ApiMeta }> {
+export async function apiRequest<T>(path: string, options: ApiOptions = {}, retry = true): Promise<{ data: T; meta?: ApiMeta }> {
   const url = `${apiBase}${path.startsWith('/') ? path : `/${path}`}`
   const headers = new Headers(options.headers)
   let body: BodyInit | undefined
   if (options.body instanceof FormData || options.body instanceof Blob || typeof options.body === 'string') body = options.body
   else if (options.body !== undefined) { headers.set('Content-Type', 'application/json'); body = JSON.stringify(options.body) }
   try {
-    const response = await fetch(url, { method: options.method ?? 'GET', body, headers, signal: options.signal, credentials: 'include' })
+    const response = await fetchWithTimeout(url, { method: options.method ?? 'GET', body, headers, signal: options.signal, credentials: 'include' }, options.timeoutMs ?? 20000)
     if (response.status === 401 && retry && !noRefreshPaths.has(path.split('?')[0]!)) {
       if (await refreshSession()) return apiRequest<T>(path, options, false)
     }
@@ -46,13 +70,13 @@ export async function apiRequest<T>(path: string, options: { method?: string; bo
   }
 }
 
-export async function api<T>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal; headers?: HeadersInit } = {}) {
+export async function api<T>(path: string, options: ApiOptions = {}) {
   return (await apiRequest<T>(path, options)).data
 }
 
 export async function apiBlob(path: string) {
   const url = `${apiBase}${path.startsWith('/') ? path : `/${path}`}`
-  const request = () => fetch(url, { credentials: 'include' })
+  const request = () => fetchWithTimeout(url, { credentials: 'include' }, 20000)
   let response = await request()
   if (response.status === 401 && await refreshSession()) response = await request()
   if (!response.ok) {
