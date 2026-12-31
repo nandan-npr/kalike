@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import request from 'supertest'
+import jwt from 'jsonwebtoken'
+import { env } from '../src/config/env.js'
 import app from '../src/app.js'
 import { ACCESS_COOKIE, hashSecret } from '../src/http/auth.js'
 import { resetLoginRateLimitsForTests } from '../src/http/loginRateLimits.js'
@@ -144,6 +146,36 @@ describe('KALIKE API',()=>{
     await request(app).get('/api/v1/auth/me').set('Cookie',oldAccess).expect(401)
     await request(app).post('/api/v1/auth/refresh').expect(401)
     expect(await AuthSession.countDocuments()).toBe(0)
+  })
+
+  it('recovers an expired access token through a valid refresh session',async()=>{
+    const {response}=await makeStudent({email:'expired-access@example.test'})
+    const cookies=response.headers['set-cookie'] as string[]
+    const refreshCookie=cookies.find((cookie)=>cookie.startsWith('kalike_refresh='))!.split(';')[0]!
+    const refreshToken=decodeURIComponent(refreshCookie.slice('kalike_refresh='.length))
+    const sessionId=refreshToken.split('.',2)[0]!
+    const expiredAccess=jwt.sign({sub:response.body.data.user.id,sid:sessionId},env.JWT_ACCESS_SECRET,{expiresIn:-1,issuer:'kalike-api',audience:'kalike-app'})
+    await request(app).get('/api/v1/auth/me').set('Cookie',`kalike_access=${expiredAccess}`).expect(401)
+    const refreshed=await request(app).post('/api/v1/auth/refresh').set('Cookie',refreshCookie).expect(200)
+    expect(refreshed.body.data.refreshed).toBe(true)
+    const rotatedCookies=refreshed.headers['set-cookie'] as string[]
+    const newAccess=rotatedCookies.find((cookie)=>cookie.startsWith('kalike_access='))!.split(';')[0]!
+    const me=await request(app).get('/api/v1/auth/me').set('Cookie',newAccess).expect(200)
+    expect(me.body.data.user.email).toBe('expired-access@example.test')
+  })
+
+  it('rejects an expired refresh session and clears authentication cookies',async()=>{
+    const {response}=await makeStudent({email:'expired-refresh@example.test'})
+    const cookies=response.headers['set-cookie'] as string[]
+    const refreshCookie=cookies.find((cookie)=>cookie.startsWith('kalike_refresh='))!.split(';')[0]!
+    const refreshToken=decodeURIComponent(refreshCookie.slice('kalike_refresh='.length))
+    const sessionId=refreshToken.split('.',2)[0]!
+    await AuthSession.updateOne({_id:sessionId},{$set:{expiresAt:new Date(Date.now()-60_000)}})
+    const rejected=await request(app).post('/api/v1/auth/refresh').set('Cookie',refreshCookie).expect(401)
+    expect(rejected.body.error.code).toBe('SESSION_EXPIRED')
+    const cleared=rejected.headers['set-cookie'] as string[]
+    expect(cleared.some((cookie)=>cookie.startsWith('kalike_access=')&&/Max-Age=0/i.test(cookie))).toBe(true)
+    expect(cleared.some((cookie)=>cookie.startsWith('kalike_refresh=')&&/Max-Age=0/i.test(cookie))).toBe(true)
   })
 
   it('manages active sessions and signs out on all devices',async()=>{
