@@ -184,6 +184,10 @@ test('roadmap canvas supports zoom, pan and topic selection without moving nodes
   await page.mouse.up()
   await expect.poll(()=>viewport.evaluate((element)=>getComputedStyle(element).transform)).not.toBe(zoomedTransform)
 
+  const pannedTransform=await viewport.evaluate((element)=>getComputedStyle(element).transform)
+  await canvas.getByRole('button',{name:/fit view/i}).click()
+  await expect.poll(()=>viewport.evaluate((element)=>getComputedStyle(element).transform)).not.toBe(pannedTransform)
+
   await canvas.getByTestId('rf__node-topic:javascript').getByRole('button',{name:'Open JavaScript'}).click()
   await expect(page.getByRole('complementary',{name:'JavaScript learning guide'})).toBeVisible()
 })
@@ -413,4 +417,24 @@ test('roadmap zoom controls meet mobile touch target sizing',async({page})=>{
     expect(bounds!.width).toBeGreaterThanOrEqual(44)
     expect(bounds!.height).toBeGreaterThanOrEqual(44)
   }
+})
+
+test('opening and closing a roadmap topic preserves the learner viewport',async({page})=>{
+  await signUp(page)
+  await page.goto('/app/roadmaps/frontend-developer')
+  const canvas=page.locator('.roadmap-canvas')
+  const viewport=canvas.locator('.react-flow__viewport')
+  const zoomIn=canvas.getByRole('button',{name:/zoom in/i})
+  const initial=await viewport.evaluate(element=>getComputedStyle(element).transform)
+  await zoomIn.click()
+  const zoomed=await viewport.evaluate(element=>getComputedStyle(element).transform)
+  expect(zoomed).not.toBe(initial)
+
+  await canvas.getByTestId('rf__node-topic:javascript').getByRole('button',{name:'Open JavaScript'}).click()
+  await expect(page.getByRole('complementary',{name:'JavaScript learning guide'})).toBeVisible()
+  await expect.poll(()=>viewport.evaluate(element=>getComputedStyle(element).transform)).toBe(zoomed)
+
+  await page.getByRole('button',{name:'Close topic details'}).click()
+  await expect(page.getByRole('complementary',{name:'JavaScript learning guide'})).toHaveCount(0)
+  await expect.poll(()=>viewport.evaluate(element=>getComputedStyle(element).transform)).toBe(zoomed)
 })
