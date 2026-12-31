@@ -113,7 +113,7 @@ export default function AccountPage(){
     if(!/\.(pdf|docx)$/i.test(file.name)){setResumeError('Choose a PDF or DOCX file.');return}
     if(file.size>5*1024*1024){setResumeError('Resume must be 5 MB or smaller.');return}
     const form=new FormData();form.append('resume',file);setResumeBusy(true)
-    try{const result=await api<ResumeInfo>('/resumes',{method:'POST',body:form});accountQuery.setData((current)=>current?{...current,resume:result}:current);setResumeMessage('Resume uploaded securely to your account.')}
+    try{const result=await api<ResumeInfo>('/resumes',{method:'POST',body:form,timeoutMs:45000});accountQuery.setData((current)=>current?{...current,resume:result}:current);setResumeMessage('Resume uploaded securely to your account.')}
     catch(error){setResumeError(error instanceof Error?error.message:'Resume upload failed.')}
     finally{setResumeBusy(false)}
   }
