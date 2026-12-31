@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BookOpen, BriefcaseBusiness, ContactRound, LayoutDashboard, Menu, Settings, Timer, UserRound, UsersRound, X } from 'lucide-react'
 import { BackendNotice, Brand } from '../components/Common'
 import { useAuth } from '../lib/authContext'
-import { preloadStudentRoute, preloadStudentRouteData } from '../lib/studentRoutePrefetch'
+import { preloadStudentRoute } from '../lib/studentRoutePrefetch'
 
 const mainLinks = [
   { to: '/app/my-learning', label: 'My Learning', icon: LayoutDashboard },
@@ -19,7 +19,7 @@ export default function StudentLayout() {
   const location = useLocation()
   const { user, loading, authError, reload } = useAuth()
   const close = () => setOpen(false)
-  const warmRoute = (path: string) => () => { preloadStudentRoute(path); if (user?.id) preloadStudentRouteData(path, user.id) }
+  const warmRoute = (path: string) => () => preloadStudentRoute(path)
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }) }, [location.pathname])
   if (loading) return <div className="loading-page" role="status">Restoring your session…</div>
   if (authError) return <main className="not-found inside-workspace"><h1>We couldn’t restore your session.</h1><BackendNotice>{authError}</BackendNotice><button className="button button-primary" onClick={() => void reload()}>Try again</button></main>
