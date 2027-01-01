@@ -161,7 +161,7 @@ describe('Employee referrals API',()=>{
     expect(androidBrowserUrl.searchParams.get('su')).toContain('Frontend Engineer')
     expect(androidBrowserUrl.searchParams.get('body')).toContain('[Your Name]')
     const laptopUrl=new URL(buildResearchDraftUrl('meera.public@gmail.com','Meera Shah','Northstar Labs','Frontend Engineer','Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130 Safari/537.36'))
-    expect(laptopUrl.origin+androidBrowserUrl.pathname).toBe('https://mail.google.com/mail/')
+    expect(laptopUrl.origin+laptopUrl.pathname).toBe('https://mail.google.com/mail/')
     expect(laptopUrl.searchParams.get('to')).toBe('meera.public@gmail.com')
     expect(laptopUrl.searchParams.get('su')).toContain('Frontend Engineer')
     expect(laptopUrl.searchParams.get('body')).toContain('[Your Skills]')
