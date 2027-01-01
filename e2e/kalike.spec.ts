@@ -168,7 +168,7 @@ test('focus timer floats across student pages and can be dragged or hidden',asyn
 
   const floatingTimer=page.getByRole('status',{name:/Focus session:/})
   await expect(floatingTimer).toBeVisible()
-  await expect(floatingTimer).toContainText('01:00:00')
+  await expect(floatingTimer).toContainText('60:00')
 
   const before=await floatingTimer.boundingBox()
   expect(before).not.toBeNull()
