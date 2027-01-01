@@ -22,7 +22,7 @@ type SavedTimer = {
 }
 
 const timerStorageKey = 'kalike.study-planner.active-session'
-const sessionChoices = [15, 25, 45]
+const sessionChoices = [15, 25, 45, 60]
 const goalChoices = [15, 30, 45, 60, 90, 120]
 
 function restoreTimer() {

@@ -158,6 +158,39 @@ test('the seeded API catalog contains all 49 paths and shared topic progress per
   await expect(page).toHaveURL(/\/app\/roadmaps\/frontend-developer$/)
 })
 
+test('focus timer floats across student pages and can be dragged or hidden',async({page})=>{
+  await signUp(page)
+  await page.goto('/app/study-planner')
+  await page.getByRole('button',{name:'60 min'}).click()
+  const start=page.getByRole('button',{name:'Start focus'})
+  await expect(start).toBeEnabled()
+  await start.click()
+
+  const floatingTimer=page.getByRole('status',{name:/Focus session:/})
+  await expect(floatingTimer).toBeVisible()
+  await expect(floatingTimer).toContainText('01:00:00')
+
+  const before=await floatingTimer.boundingBox()
+  expect(before).not.toBeNull()
+  await page.mouse.move(before!.x+before!.width/2,before!.y+before!.height/2)
+  await page.mouse.down()
+  await page.mouse.move(before!.x+before!.width/2-90,before!.y+before!.height/2+70,{steps:6})
+  await page.mouse.up()
+  await expect.poll(async()=>floatingTimer.boundingBox()).toMatchObject({
+    x:expect.any(Number),
+    y:expect.any(Number),
+  })
+  const after=await floatingTimer.boundingBox()
+  expect(after).not.toBeNull()
+  expect(Math.abs(after!.x-before!.x)+Math.abs(after!.y-before!.y)).toBeGreaterThan(40)
+
+  await page.getByRole('navigation',{name:'Student navigation'}).getByRole('link',{name:'Roadmaps'}).click()
+  await expect(page).toHaveURL(/\/app\/roadmaps$/)
+  await expect(floatingTimer).toBeVisible()
+
+  await floatingTimer.getByRole('button',{name:'Close floating focus timer'}).click()
+  await expect(floatingTimer).toHaveCount(0)
+})
 test('roadmap canvas supports zoom, pan and topic selection without moving nodes',async({page})=>{
   await signUp(page)
   await page.goto('/app/roadmaps/frontend-developer')
