@@ -161,13 +161,14 @@ test('the seeded API catalog contains all 49 paths and shared topic progress per
 test('focus timer floats across student pages and can be dragged or hidden',async({page})=>{
   await signUp(page)
   await page.goto('/app/study-planner')
+  await page.getByRole('button',{name:'60 min'}).click()
   const start=page.getByRole('button',{name:'Start focus'})
   await expect(start).toBeEnabled()
   await start.click()
 
   const floatingTimer=page.getByRole('status',{name:/Focus session:/})
   await expect(floatingTimer).toBeVisible()
-  await expect(floatingTimer).toContainText(/\d{2}:\d{2}/)
+  await expect(floatingTimer).toContainText('60:00')
 
   const before=await floatingTimer.boundingBox()
   expect(before).not.toBeNull()
