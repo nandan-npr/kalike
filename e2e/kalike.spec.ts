@@ -190,6 +190,17 @@ test('focus timer floats across student pages and can be dragged or hidden',asyn
 
   await floatingTimer.getByRole('button',{name:'Close floating focus timer'}).click()
   await expect(floatingTimer).toHaveCount(0)
+
+  await page.getByRole('navigation',{name:'Student navigation'}).getByRole('link',{name:'Study Planner'}).click()
+  await expect(page).toHaveURL(/\\/app\\/study-planner$/)
+  await expect(floatingTimer).toBeVisible()
+
+  const mainTimer=page.getByRole('timer')
+  await expect.poll(async()=>{
+    const main=await mainTimer.innerText()
+    const overlay=await floatingTimer.locator('.floating-focus-timer-time').innerText()
+    return main===overlay
+  }).toBe(true)
 })
 test('roadmap canvas supports zoom, pan and topic selection without moving nodes',async({page})=>{
   await signUp(page)
