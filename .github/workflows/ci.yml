@@ -61,6 +61,7 @@ jobs:
           src/pages/EmployeeReferralsPage.tsx
           src/pages/RoadmapDetailPage.tsx
           e2e/kalike.spec.ts
+          src/components/FloatingFocusTimer.tsx
           src/pages/StudyPlannerPage.tsx
           k6/kalike-capacity.js
           k6/kalike-registration.js

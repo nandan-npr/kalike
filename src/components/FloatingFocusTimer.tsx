@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { X } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
 
 type SavedFocusTimer = {
   durationSeconds: number
   elapsedSeconds: number
   runningSince: number | null
   idempotencyKey?: string
+  remainingSeconds?: number
+  updatedAt?: number
 }
 
 type TimerSnapshot = SavedFocusTimer & {
@@ -25,8 +28,11 @@ function readTimerSnapshot(): TimerSnapshot | null {
     const saved = JSON.parse(raw) as SavedFocusTimer
     if (!Number.isFinite(saved.durationSeconds) || saved.durationSeconds < 60 ||
       !Number.isFinite(saved.elapsedSeconds) || saved.elapsedSeconds < 0) return null
-    const elapsed = saved.elapsedSeconds + (saved.runningSince ? Math.floor((Date.now() - saved.runningSince) / 1000) : 0)
-    const remainingSeconds = Math.max(0, Math.ceil(saved.durationSeconds - elapsed))
+    const now = Date.now()
+    const elapsed = saved.elapsedSeconds + (saved.runningSince ? Math.floor((now - saved.runningSince) / 1000) : 0)
+    const remainingSeconds = Number.isFinite(saved.remainingSeconds) && Number.isFinite(saved.updatedAt)
+      ? Math.max(0, (saved.remainingSeconds as number) - (saved.runningSince ? Math.floor((now - (saved.updatedAt as number)) / 1000) : 0))
+      : Math.max(0, saved.durationSeconds - elapsed)
     return {
       ...saved,
       remainingSeconds,
@@ -39,17 +45,15 @@ function readTimerSnapshot(): TimerSnapshot | null {
 
 function formatRemaining(seconds: number) {
   const safe = Math.max(0, seconds)
-  const hours = Math.floor(safe / 3600)
-  const minutes = Math.floor((safe % 3600) / 60)
+  const minutes = Math.floor(safe / 60)
   const remainder = safe % 60
-  return hours > 0
-    ? [hours, minutes, remainder].map((part) => String(part).padStart(2, '0')).join(':')
-    : [minutes, remainder].map((part) => String(part).padStart(2, '0')).join(':')
+  return [minutes, remainder].map((part) => String(part).padStart(2, '0')).join(':')
 }
 
 export default function FloatingFocusTimer({ visible }: { visible: boolean }) {
+  const location = useLocation()
   const [snapshot, setSnapshot] = useState<TimerSnapshot | null>(null)
-  const [dismissedSession, setDismissedSession] = useState('')
+  const [dismissedPath, setDismissedPath] = useState('')
   const [position, setPosition] = useState(() => ({
     left: typeof window === 'undefined' ? 20 : Math.max(12, window.innerWidth - 190),
     top: 92,
@@ -96,7 +100,7 @@ export default function FloatingFocusTimer({ visible }: { visible: boolean }) {
     if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null
   }
 
-  if (!visible || !snapshot || snapshot.remainingSeconds <= 0 || dismissedSession === snapshot.sessionId) return null
+  if (!visible || !snapshot || snapshot.remainingSeconds <= 0 || dismissedPath === location.pathname) return null
 
   return <div
     className="floating-focus-timer"
@@ -115,8 +119,8 @@ export default function FloatingFocusTimer({ visible }: { visible: boolean }) {
       type="button"
       className="floating-focus-timer-close"
       aria-label="Close floating focus timer"
-      title="Hide timer (your session will continue)"
-      onClick={() => setDismissedSession(snapshot.sessionId)}
+      title="Hide timer; it will reappear when you return to Study Planner"
+      onClick={() => setDismissedPath(location.pathname)}
     ><X size={15} strokeWidth={2.8}/></button>
   </div>
 }
