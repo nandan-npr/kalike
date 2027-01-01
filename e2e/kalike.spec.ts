@@ -272,6 +272,41 @@ test('native Android KALIKE opens the email draft through its app handoff URL',a
   expect(params.get('body')).toContain('[Your Name]')
   expect(params.get('body')).toContain('[Your Skills]')
 })
+test('website Draft Message opens a prefilled Gmail compose page in a new tab',async({page})=>{
+  await signUp(page)
+  await page.context().route('https://mail.google.com/**',async(route)=>route.fulfill({
+    status:200,
+    contentType:'text/html',
+    body:'<!doctype html><html><head><title>Gmail compose test</title></head><body>Compose route reached</body></html>',
+  }))
+  await page.route('**/api/v1/employee-leads**',async(route)=>route.fulfill({
+    status:200,
+    contentType:'application/json',
+    body:JSON.stringify({data:[
+      {id:'public-email',name:'Meera Shah',company:'Northstar Labs',designation:'Product Designer',location:'Bengaluru',publicEmail:'meera.public@gmail.com',publicEmailSourceUrl:'https://meera.example/profile'},
+    ],meta:{page:1,limit:12,total:1,pages:1}}),
+  }))
+  await page.goto('/app/employee-referrals')
+  const researchDirectory=page.locator('.public-research-directory')
+  await expect(researchDirectory.getByRole('heading',{name:'Meera Shah'})).toBeVisible()
+  await page.getByLabel('Target role for your message draft').fill('Frontend Engineer')
+  const draftLink=researchDirectory.getByRole('link',{name:'Draft a message to Meera Shah'})
+  const draftHref=await draftLink.getAttribute('href')
+  expect(draftHref).not.toBeNull()
+  const composeUrl=new URL(draftHref!)
+  expect(composeUrl.origin+composeUrl.pathname).toBe('https://mail.google.com/mail/')
+  expect(composeUrl.searchParams.get('to')).toBe('meera.public@gmail.com')
+  expect(composeUrl.searchParams.get('su')).toContain('Frontend Engineer')
+  expect(composeUrl.searchParams.get('body')).toContain('[Your Name]')
+  expect(composeUrl.searchParams.get('body')).toContain('[Your Skills]')
+  await expect(draftLink).toHaveAttribute('target','_blank')
+  await expect(draftLink).toHaveAttribute('rel','noopener noreferrer')
+
+  const [popup]=await Promise.all([page.waitForEvent('popup'),draftLink.click()])
+  await expect(popup).toHaveURL(draftHref!)
+  await expect(popup).toHaveTitle('Gmail compose test')
+})
+
 test('admin job management publishes, searches, edits and deletes database records',async({page,browser})=>{
   await signInAdmin(page)
   await page.getByRole('link',{name:'Job Management',exact:true}).click()

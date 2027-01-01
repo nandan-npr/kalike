@@ -359,12 +359,17 @@ public final class MainActivity extends Activity {
 
             if ("mailto".equals(scheme)) {
                 if (!isTrustedPage(view)) return true;
-                String recipient = uri.getSchemeSpecificPart();
+                String recipient = uri.getEncodedSchemeSpecificPart();
                 if (recipient != null) {
                     int queryIndex = recipient.indexOf('?');
                     if (queryIndex >= 0) recipient = recipient.substring(0, queryIndex);
                 }
-                if (recipient != null) openEmailDraft(Uri.decode(recipient), "", "");
+                String subject = uri.getQueryParameter("subject");
+                if (subject == null) subject = uri.getQueryParameter("su");
+                String body = uri.getQueryParameter("body");
+                if (recipient != null) {
+                    openEmailDraft(Uri.decode(recipient), subject, body);
+                }
                 return true;
             }
             if ("tel".equals(scheme)) {

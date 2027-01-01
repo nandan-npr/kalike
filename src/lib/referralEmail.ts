@@ -79,10 +79,19 @@ export function buildResearchNativeDraftUrl(email:string,employeeName:string,com
   return `kalike-email://draft?${params.toString()}`
 }
 
+export function buildResearchGmailComposeUrl(email:string,employeeName:string,companyName:string,targetRole:string):string{
+  const recipient=email.trim()
+  const role=targetRole.trim()||'[Target Role]'
+  const subject=`Career Guidance / Referral Inquiry – ${role} at ${companyName}`
+  const body=buildProfessionalOutreachMessage(employeeName,companyName,role)
+  const params=new URLSearchParams({view:'cm',fs:'1',to:recipient,su:subject,body})
+  return `https://mail.google.com/mail/?${params.toString()}`
+}
+
 export function buildResearchDraftUrl(email:string,employeeName:string,companyName:string,targetRole:string,userAgent:string):string{
   if(userAgent.includes('KALIKEAndroidApp/')){
     return buildResearchNativeDraftUrl(email,employeeName,companyName,targetRole)
   }
 
-  return buildResearchMailto(email,employeeName,companyName,targetRole)
+  return buildResearchGmailComposeUrl(email,employeeName,companyName,targetRole)
 }
