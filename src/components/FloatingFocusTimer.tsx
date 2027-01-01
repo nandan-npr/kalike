@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { X } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
 
 type SavedFocusTimer = {
   durationSeconds: number
   elapsedSeconds: number
   runningSince: number | null
   idempotencyKey?: string
+  remainingSeconds?: number
+  updatedAt?: number
 }
 
 type TimerSnapshot = SavedFocusTimer & {
@@ -25,8 +28,11 @@ function readTimerSnapshot(): TimerSnapshot | null {
     const saved = JSON.parse(raw) as SavedFocusTimer
     if (!Number.isFinite(saved.durationSeconds) || saved.durationSeconds < 60 ||
       !Number.isFinite(saved.elapsedSeconds) || saved.elapsedSeconds < 0) return null
-    const elapsed = saved.elapsedSeconds + (saved.runningSince ? Math.floor((Date.now() - saved.runningSince) / 1000) : 0)
-    const remainingSeconds = Math.max(0, Math.ceil(saved.durationSeconds - elapsed))
+    const now = Date.now()
+    const elapsed = saved.elapsedSeconds + (saved.runningSince ? Math.floor((now - saved.runningSince) / 1000) : 0)
+    const remainingSeconds = Number.isFinite(saved.remainingSeconds) && Number.isFinite(saved.updatedAt)
+      ? Math.max(0, (saved.remainingSeconds as number) - (saved.runningSince ? Math.floor((now - (saved.updatedAt as number)) / 1000) : 0))
+      : Math.max(0, saved.durationSeconds - elapsed)
     return {
       ...saved,
       remainingSeconds,
@@ -48,6 +54,7 @@ function formatRemaining(seconds: number) {
 }
 
 export default function FloatingFocusTimer({ visible }: { visible: boolean }) {
+  const location = useLocation()
   const [snapshot, setSnapshot] = useState<TimerSnapshot | null>(null)
   const [dismissedSession, setDismissedSession] = useState('')
   const [position, setPosition] = useState(() => ({
@@ -55,6 +62,10 @@ export default function FloatingFocusTimer({ visible }: { visible: boolean }) {
     top: 92,
   }))
   const dragRef = useRef<DragState | null>(null)
+
+  useEffect(() => {
+    if (location.pathname === '/app/study-planner') setDismissedSession('')
+  }, [location.pathname])
 
   useEffect(() => {
     const refresh = () => setSnapshot(readTimerSnapshot())
@@ -115,7 +126,7 @@ export default function FloatingFocusTimer({ visible }: { visible: boolean }) {
       type="button"
       className="floating-focus-timer-close"
       aria-label="Close floating focus timer"
-      title="Hide timer (your session will continue)"
+      title="Hide timer; it will reappear when you return to Study Planner"
       onClick={() => setDismissedSession(snapshot.sessionId)}
     ><X size={15} strokeWidth={2.8}/></button>
   </div>
