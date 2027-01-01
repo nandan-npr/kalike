@@ -45,12 +45,9 @@ function readTimerSnapshot(): TimerSnapshot | null {
 
 function formatRemaining(seconds: number) {
   const safe = Math.max(0, seconds)
-  const hours = Math.floor(safe / 3600)
-  const minutes = Math.floor((safe % 3600) / 60)
+  const minutes = Math.floor(safe / 60)
   const remainder = safe % 60
-  return hours > 0
-    ? [hours, minutes, remainder].map((part) => String(part).padStart(2, '0')).join(':')
-    : [minutes, remainder].map((part) => String(part).padStart(2, '0')).join(':')
+  return [minutes, remainder].map((part) => String(part).padStart(2, '0')).join(':')
 }
 
 export default function FloatingFocusTimer({ visible }: { visible: boolean }) {
