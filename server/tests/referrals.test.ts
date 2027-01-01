@@ -5,7 +5,7 @@ import app from '../src/app.js'
 import { User } from '../src/models/User.js'
 import { EmployeeReferral } from '../src/models/EmployeeReferral.js'
 import { hashPassword } from '../src/services/passwords.js'
-import { buildProfessionalOutreachMessage, buildReferralMailto, buildResearchDraftUrl, buildResearchMailto, buildResearchNativeDraftUrl, getOutreachContactMethod, isValidOutreachEmail } from '../../src/lib/referralEmail.js'
+import { buildProfessionalOutreachMessage, buildReferralMailto, buildResearchDraftUrl, buildResearchGmailComposeUrl, buildResearchMailto, buildResearchNativeDraftUrl, getOutreachContactMethod, isValidOutreachEmail } from '../../src/lib/referralEmail.js'
 
 async function makeStudent(email='referrals-student@example.test'){
   const agent=request.agent(app)
@@ -116,6 +116,19 @@ describe('Employee referrals API',()=>{
     expect(params.get('attachment')).toBeNull()
   })
 
+  it('builds a prefilled Gmail compose URL for normal website browsers',()=>{
+    const href=buildResearchGmailComposeUrl(' meera.public@gmail.com ','Meera Shah','Northstar Labs','Frontend Engineer')
+    const url=new URL(href)
+    expect(url.origin+url.pathname).toBe('https://mail.google.com/mail/')
+    expect(url.searchParams.get('view')).toBe('cm')
+    expect(url.searchParams.get('fs')).toBe('1')
+    expect(url.searchParams.get('to')).toBe('meera.public@gmail.com')
+    expect(url.searchParams.get('su')).toBe('Career Guidance / Referral Inquiry – Frontend Engineer at Northstar Labs')
+    expect(url.searchParams.get('body')).toContain('Dear Meera Shah,')
+    expect(url.searchParams.get('body')).toContain('[Your Name]')
+    expect(url.searchParams.get('body')).toContain('[Your Skills]')
+  })
+
   it('builds a public-profile outreach draft with editable student placeholders and validates the public recipient',()=>{
     const href=buildResearchMailto('research.contact@example.test','Meera Shah','Northstar Labs','Product Designer')
     const [recipient,query]=href.slice('mailto:'.length).split('?')
@@ -142,10 +155,16 @@ describe('Employee referrals API',()=>{
     expect(nativeParams.get('body')).toContain('[Your Name]')
     expect(nativeParams.get('body')).toContain('[Your Skills]')
 
-    const androidBrowserUrl=buildResearchDraftUrl('meera.public@gmail.com','Meera Shah','Northstar Labs','Frontend Engineer','Mozilla/5.0 (Linux; Android 16) Chrome/130 Mobile Safari/537.36')
-    expect(androidBrowserUrl.startsWith('mailto:meera.public@gmail.com?')).toBe(true)
-    const laptopUrl=buildResearchDraftUrl('meera.public@gmail.com','Meera Shah','Northstar Labs','Frontend Engineer','Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130 Safari/537.36')
-    expect(laptopUrl.startsWith('mailto:meera.public@gmail.com?')).toBe(true)
+    const androidBrowserUrl=new URL(buildResearchDraftUrl('meera.public@gmail.com','Meera Shah','Northstar Labs','Frontend Engineer','Mozilla/5.0 (Linux; Android 16) Chrome/130 Mobile Safari/537.36'))
+    expect(androidBrowserUrl.origin+androidBrowserUrl.pathname).toBe('https://mail.google.com/mail/')
+    expect(androidBrowserUrl.searchParams.get('to')).toBe('meera.public@gmail.com')
+    expect(androidBrowserUrl.searchParams.get('su')).toContain('Frontend Engineer')
+    expect(androidBrowserUrl.searchParams.get('body')).toContain('[Your Name]')
+    const laptopUrl=new URL(buildResearchDraftUrl('meera.public@gmail.com','Meera Shah','Northstar Labs','Frontend Engineer','Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130 Safari/537.36'))
+    expect(laptopUrl.origin+androidBrowserUrl.pathname).toBe('https://mail.google.com/mail/')
+    expect(laptopUrl.searchParams.get('to')).toBe('meera.public@gmail.com')
+    expect(laptopUrl.searchParams.get('su')).toContain('Frontend Engineer')
+    expect(laptopUrl.searchParams.get('body')).toContain('[Your Skills]')
 
     const directNativeUrl=buildResearchNativeDraftUrl('meera.public@gmail.com','Meera Shah','Northstar Labs','Frontend Engineer')
     expect(directNativeUrl).toBe(nativeUrl)
