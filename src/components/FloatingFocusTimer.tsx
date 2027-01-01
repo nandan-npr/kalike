@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import { X } from 'lucide-react'
 
 type SavedFocusTimer = {
@@ -68,7 +69,7 @@ export default function FloatingFocusTimer({ visible }: { visible: boolean }) {
     }
   }, [])
 
-  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest('button')) return
     dragRef.current = {
       pointerId: event.pointerId,
@@ -100,6 +101,7 @@ export default function FloatingFocusTimer({ visible }: { visible: boolean }) {
   return <div
     className="floating-focus-timer"
     role="status"
+    aria-live="off"
     aria-label={`Focus session: ${formatRemaining(snapshot.remainingSeconds)} remaining`}
     style={{ left: position.left, top: position.top }}
     onPointerDown={onPointerDown}
