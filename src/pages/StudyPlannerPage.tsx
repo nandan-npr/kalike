@@ -19,6 +19,8 @@ type SavedTimer = {
   runningSince: number | null
   idempotencyKey?: string
   completedDurationSeconds?: number
+  remainingSeconds?: number
+  updatedAt?: number
 }
 
 const timerStorageKey = 'kalike.study-planner.active-session'
@@ -53,9 +55,9 @@ function createSessionKey() {
   return window.crypto?.randomUUID?.() ?? `kalike-${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
-function writeTimerSnapshot(durationSeconds: number, elapsedSeconds: number, runningSince: number | null, idempotencyKey: string, completedDurationSeconds?: number) {
+function writeTimerSnapshot(durationSeconds: number, elapsedSeconds: number, runningSince: number | null, idempotencyKey: string, completedDurationSeconds?: number, remainingSeconds = Math.max(0, durationSeconds - elapsedSeconds)) {
   try {
-    window.sessionStorage.setItem(timerStorageKey, JSON.stringify({ durationSeconds, elapsedSeconds, runningSince, idempotencyKey, completedDurationSeconds } satisfies SavedTimer))
+    window.sessionStorage.setItem(timerStorageKey, JSON.stringify({ durationSeconds, elapsedSeconds, runningSince, idempotencyKey, completedDurationSeconds, remainingSeconds, updatedAt: Date.now() } satisfies SavedTimer))
   } catch {
     // The timer still works when browser storage is unavailable.
   }
@@ -106,9 +108,11 @@ export default function StudyPlannerPage() {
   useEffect(() => {
     if (!isRunning) return
     const tick = () => {
-      const elapsed = elapsedBeforeRef.current + Math.floor((Date.now() - startedAtRef.current) / 1000)
+      const now = Date.now()
+      const elapsed = elapsedBeforeRef.current + Math.floor((now - startedAtRef.current) / 1000)
       const remaining = Math.max(0, selectedMinutes * 60 - elapsed)
       setRemainingSeconds(remaining)
+      writeTimerSnapshot(selectedMinutes * 60, elapsedBeforeRef.current, startedAtRef.current, sessionKeyRef.current, undefined, remaining)
       if (remaining === 0) setIsRunning(false)
     }
     tick()
@@ -156,7 +160,7 @@ export default function StudyPlannerPage() {
     setIsRunning(true)
     setNotice('')
     setActionError('')
-    writeTimerSnapshot(selectedMinutes * 60, elapsedBeforeRef.current, startedAtRef.current, sessionKeyRef.current)
+    writeTimerSnapshot(selectedMinutes * 60, elapsedBeforeRef.current, startedAtRef.current, sessionKeyRef.current, undefined, selectedMinutes * 60 - elapsedBeforeRef.current)
   }
 
   const pause = () => {
@@ -164,7 +168,7 @@ export default function StudyPlannerPage() {
     elapsedBeforeRef.current = Math.min(selectedMinutes * 60, elapsed)
     setRemainingSeconds(Math.max(0, selectedMinutes * 60 - elapsedBeforeRef.current))
     setIsRunning(false)
-    writeTimerSnapshot(selectedMinutes * 60, elapsedBeforeRef.current, null, sessionKeyRef.current)
+    writeTimerSnapshot(selectedMinutes * 60, elapsedBeforeRef.current, null, sessionKeyRef.current, undefined, Math.max(0, selectedMinutes * 60 - elapsedBeforeRef.current))
   }
 
   const finishEarly = () => {
