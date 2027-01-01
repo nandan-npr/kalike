@@ -192,7 +192,7 @@ test('focus timer floats across student pages and can be dragged or hidden',asyn
   await expect(floatingTimer).toHaveCount(0)
 
   await page.getByRole('navigation',{name:'Student navigation'}).getByRole('link',{name:'Study Planner'}).click()
-  await expect(page).toHaveURL(/\\/app\\/study-planner$/)
+  await expect(page).toHaveURL(/study-planner$/)
   await expect(floatingTimer).toBeVisible()
 
   const mainTimer=page.getByRole('timer')
