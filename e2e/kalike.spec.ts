@@ -167,7 +167,7 @@ test('focus timer floats across student pages and can be dragged or hidden',asyn
 
   const floatingTimer=page.getByRole('status',{name:/Focus session:/})
   await expect(floatingTimer).toBeVisible()
-  await expect(floatingTimer).toContainText(/\\d{2}:\\d{2}/)
+  await expect(floatingTimer).toContainText(/\d{2}:\d{2}/)
 
   const before=await floatingTimer.boundingBox()
   expect(before).not.toBeNull()
@@ -184,7 +184,7 @@ test('focus timer floats across student pages and can be dragged or hidden',asyn
   expect(Math.abs(after!.x-before!.x)+Math.abs(after!.y-before!.y)).toBeGreaterThan(40)
 
   await page.getByRole('navigation',{name:'Student navigation'}).getByRole('link',{name:'Roadmaps'}).click()
-  await expect(page).toHaveURL(/\\/app\\/roadmaps$/)
+  await expect(page).toHaveURL(/\/app\/roadmaps$/)
   await expect(floatingTimer).toBeVisible()
 
   await floatingTimer.getByRole('button',{name:'Close floating focus timer'}).click()
