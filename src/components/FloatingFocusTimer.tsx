@@ -53,16 +53,12 @@ function formatRemaining(seconds: number) {
 export default function FloatingFocusTimer({ visible }: { visible: boolean }) {
   const location = useLocation()
   const [snapshot, setSnapshot] = useState<TimerSnapshot | null>(null)
-  const [dismissedSession, setDismissedSession] = useState('')
+  const [dismissedPath, setDismissedPath] = useState('')
   const [position, setPosition] = useState(() => ({
     left: typeof window === 'undefined' ? 20 : Math.max(12, window.innerWidth - 190),
     top: 92,
   }))
   const dragRef = useRef<DragState | null>(null)
-
-  useEffect(() => {
-    if (location.pathname === '/app/study-planner') setDismissedSession('')
-  }, [location.pathname])
 
   useEffect(() => {
     const refresh = () => setSnapshot(readTimerSnapshot())
@@ -104,7 +100,7 @@ export default function FloatingFocusTimer({ visible }: { visible: boolean }) {
     if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null
   }
 
-  if (!visible || !snapshot || snapshot.remainingSeconds <= 0 || dismissedSession === snapshot.sessionId) return null
+  if (!visible || !snapshot || snapshot.remainingSeconds <= 0 || dismissedPath === location.pathname) return null
 
   return <div
     className="floating-focus-timer"
@@ -124,7 +120,7 @@ export default function FloatingFocusTimer({ visible }: { visible: boolean }) {
       className="floating-focus-timer-close"
       aria-label="Close floating focus timer"
       title="Hide timer; it will reappear when you return to Study Planner"
-      onClick={() => setDismissedSession(snapshot.sessionId)}
+      onClick={() => setDismissedPath(location.pathname)}
     ><X size={15} strokeWidth={2.8}/></button>
   </div>
 }
