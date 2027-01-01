@@ -5,6 +5,7 @@ import PublicLayout from './layouts/PublicLayout'
 import StudentLayout from './layouts/StudentLayout'
 import AdminLayout from './layouts/AdminLayout'
 import PWAInstall from './components/PWAInstall'
+import FloatingFocusTimer from './components/FloatingFocusTimer'
 import { usePreferenceStore } from './lib/preferences'
 const HomePage = lazy(() => import('./pages/HomePage'))
 const AboutPage = lazy(() => import('./pages/InfoPages').then((module) => ({ default: module.AboutPage })))
@@ -66,7 +67,7 @@ function NotFound() {
 
 export default function App() {
   const location = useLocation()
-  return <ErrorBoundary key={location.pathname}><RouteMetadata /><ThemeSync /><PWAInstall /><Suspense fallback={<div className="loading-page" role="status">Loading KALIKE…</div>}><Routes>
+  return <ErrorBoundary key={location.pathname}><RouteMetadata /><ThemeSync /><PWAInstall /><FloatingFocusTimer visible={location.pathname.startsWith('/app')} /><Suspense fallback={<div className="loading-page" role="status">Loading KALIKE…</div>}><Routes>
     <Route element={<PublicLayout />}>
       <Route path="/" element={<HomePage />} />
       <Route path="/about" element={<AboutPage />} />
