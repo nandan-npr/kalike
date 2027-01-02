@@ -1,8 +1,10 @@
 package com.kalike.app;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
+import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -39,6 +41,7 @@ import java.util.regex.Pattern;
 public final class MainActivity extends Activity {
     private static final String GMAIL_PACKAGE = "com.google.android.gm";
     private static final int FILE_CHOOSER_REQUEST = 4107;
+    private static final int DOWNLOAD_PERMISSION_REQUEST = 4108;
     private static final Pattern EMAIL_PATTERN =
             Pattern.compile("^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$", Pattern.CASE_INSENSITIVE);
 
@@ -49,6 +52,10 @@ public final class MainActivity extends Activity {
     private OnBackInvokedCallback backInvokedCallback;
     private ValueCallback<Uri[]> fileChooserCallback;
     private String configuredHost;
+    private String pendingDownloadUrl;
+    private String pendingDownloadUserAgent;
+    private String pendingDownloadDisposition;
+    private String pendingDownloadMimeType;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -312,10 +319,26 @@ public final class MainActivity extends Activity {
             return;
         }
 
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                != PackageManager.PERMISSION_GRANTED) {
+            pendingDownloadUrl = url;
+            pendingDownloadUserAgent = userAgent;
+            pendingDownloadDisposition = contentDisposition;
+            pendingDownloadMimeType = mimeType;
+            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE},
+                    DOWNLOAD_PERMISSION_REQUEST);
+            return;
+        }
+        enqueueResumeDownload(url, userAgent, contentDisposition, mimeType);
+    }
+
+    private void enqueueResumeDownload(String url, String userAgent,
+                                       String contentDisposition, String mimeType) {
         String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
         if (fileName == null || fileName.trim().isEmpty()) fileName = "resume";
         try {
-            DownloadManager.Request request = new DownloadManager.Request(downloadUri);
+            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
             String cookie = CookieManager.getInstance().getCookie(url);
             if (cookie != null && !cookie.isEmpty()) request.addRequestHeader("Cookie", cookie);
             String resolvedUserAgent = userAgent == null || userAgent.isEmpty()
@@ -337,6 +360,24 @@ public final class MainActivity extends Activity {
             Toast.makeText(this, "Could not start the resume download. Please try again.",
                     Toast.LENGTH_LONG).show();
         }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != DOWNLOAD_PERMISSION_REQUEST) return;
+
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            enqueueResumeDownload(pendingDownloadUrl, pendingDownloadUserAgent,
+                    pendingDownloadDisposition, pendingDownloadMimeType);
+        } else {
+            Toast.makeText(this, "Storage permission is needed to save the resume in Downloads.",
+                    Toast.LENGTH_LONG).show();
+        }
+        pendingDownloadUrl = null;
+        pendingDownloadUserAgent = null;
+        pendingDownloadDisposition = null;
+        pendingDownloadMimeType = null;
     }
 
     private void openExternal(Uri uri) {
