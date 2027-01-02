@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowRight, BadgeCheck, BriefcaseBusiness, CheckCircle2, Circle, Code2, FileText, GraduationCap, Mail, MapPin, Phone, Pencil, ShieldCheck, Target, Upload, UserRound, Download, X } from 'lucide-react'
 import { BackendNotice, PageTitle, SuccessMessage } from '../components/Common'
-import { api, apiBlob, ApiError } from '../lib/api'
+import { api, apiBlob, apiFileUrl, ApiError } from '../lib/api'
 import { useApiQuery } from '../lib/useApiQuery'
 import { useAuth } from '../lib/authContext'
 
@@ -120,6 +120,17 @@ export default function AccountPage(){
   const downloadResume=async()=>{
     setResumeError('')
     try{
+      if(navigator.userAgent.includes('KALIKEAndroidApp/')){
+        await api<ResumeInfo>('/resumes/me')
+        const link=document.createElement('a')
+        link.href=apiFileUrl('/resumes/me/download')
+        link.style.display='none'
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        return
+      }
+
       const result=await apiBlob('/resumes/me/download')
       const url=URL.createObjectURL(result.blob)
       const link=document.createElement('a')
