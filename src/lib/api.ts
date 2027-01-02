@@ -85,8 +85,8 @@ function getDownloadFileName(contentDisposition: string | null, mimeType: string
     const encodedParameter = parameters.find((part) => part.toLowerCase().startsWith('filename*='))
     if (encodedParameter) {
       let encodedName = encodedParameter.slice('filename*='.length).trim()
-      if (encodedName.startsWith('\"') && encodedName.endsWith('\"')) encodedName = encodedName.slice(1, -1)
-      const charsetSeparator = encodedName.indexOf(\"''\")
+      if (encodedName.startsWith('"') && encodedName.endsWith('"')) encodedName = encodedName.slice(1, -1)
+      const charsetSeparator = encodedName.indexOf("''")
       if (charsetSeparator >= 0) encodedName = encodedName.slice(charsetSeparator + 2)
       try {
         const decodedName = decodeURIComponent(encodedName)
@@ -99,7 +99,7 @@ function getDownloadFileName(contentDisposition: string | null, mimeType: string
     const regularParameter = parameters.find((part) => part.toLowerCase().startsWith('filename='))
     if (regularParameter) {
       let fileName = regularParameter.slice('filename='.length).trim()
-      if (fileName.startsWith('\"') && fileName.endsWith('\"')) fileName = fileName.slice(1, -1)
+      if (fileName.startsWith('"') && fileName.endsWith('"')) fileName = fileName.slice(1, -1)
       if (fileName) return fileName
     }
   }
