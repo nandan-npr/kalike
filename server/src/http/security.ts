@@ -5,7 +5,7 @@ import { allowedOrigins, env } from '../config/env.js'
 import { HttpError } from './errors.js'
 
 export const securityHeaders=helmet({crossOriginResourcePolicy:{policy:'same-site'},contentSecurityPolicy:{directives:{...helmet.contentSecurityPolicy.getDefaultDirectives(),'img-src':["'self'",'data:'],'connect-src':["'self'",...allowedOrigins]}}})
-export const corsMiddleware=cors({origin(origin,callback){callback(null,!origin||allowedOrigins.includes(origin))},credentials:true,methods:['GET','POST','PUT','PATCH','DELETE','OPTIONS'],allowedHeaders:['Content-Type','X-Requested-With'],exposedHeaders:['Retry-After']})
+export const corsMiddleware=cors({origin(origin,callback){callback(null,!origin||allowedOrigins.includes(origin))},credentials:true,methods:['GET','POST','PUT','PATCH','DELETE','OPTIONS'],allowedHeaders:['Content-Type','X-Requested-With'],exposedHeaders:['Retry-After','Content-Disposition']})
 
 function isSameRequestOrigin(origin:string,req:Parameters<RequestHandler>[0]):boolean{
   const host=req.get('host')

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 
 let studentSequence=0
@@ -128,9 +129,17 @@ test('profile updates and private PDF upload, download and delete reach the API'
   const upload=page.locator('input[type=file]')
   await upload.setInputFiles({name:'resume.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7\\nKALIKE private test resume\\n')})
   await expect(page.getByText('Resume uploaded securely to your account.')).toBeVisible()
-  const download=page.waitForEvent('download')
+  const downloadPromise=page.waitForEvent('download')
   await page.getByRole('button',{name:'Download resume'}).click()
-  expect((await download).suggestedFilename()).toBe('resume.pdf')
+  const downloaded=await downloadPromise
+  expect(downloaded.suggestedFilename()).toBe('resume.pdf')
+  const downloadedPath=await downloaded.path()
+  expect(downloadedPath).not.toBeNull()
+  if(downloadedPath){
+    const downloadedBytes=await readFile(downloadedPath)
+    expect(downloadedBytes.subarray(0,5).toString('ascii')).toBe('%PDF-')
+    expect(downloadedBytes.length).toBeGreaterThan(20)
+  }
   await page.getByRole('button',{name:'Delete resume'}).click()
   await expect(page.getByText('Resume deleted from your account.')).toBeVisible()
 })
