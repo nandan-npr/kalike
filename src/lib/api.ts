@@ -76,27 +76,33 @@ export async function api<T>(path: string, options: ApiOptions = {}) {
 
 function getDownloadFileName(contentDisposition: string | null, mimeType: string): string {
   if (contentDisposition) {
-    const encodedName = contentDisposition.match(/filename\\*\\s*=\\s*UTF-8''([^;]+)/i)?.[1]?.trim()
-    if (encodedName) {
+    const parameters = contentDisposition.split(';').slice(1).map((part) => part.trim())
+    const encodedParameter = parameters.find((part) => part.toLowerCase().startsWith('filename*='))
+    if (encodedParameter) {
+      let encodedName = encodedParameter.slice('filename*='.length).trim()
+      if (encodedName.startsWith('\"') && encodedName.endsWith('\"')) encodedName = encodedName.slice(1, -1)
+      const charsetSeparator = encodedName.indexOf(\"''\")
+      if (charsetSeparator >= 0) encodedName = encodedName.slice(charsetSeparator + 2)
       try {
-        const decodedName = decodeURIComponent(encodedName.replace(/^"|"$/g, ''))
+        const decodedName = decodeURIComponent(encodedName)
         if (decodedName) return decodedName
       } catch {
         // Fall back to the regular filename parameter when the encoded name is malformed.
       }
     }
 
-    const quotedName = contentDisposition.match(/filename\\s*=\\s*"((?:\\\\.|[^"])*)"/i)?.[1]
-    const plainName = quotedName ?? contentDisposition.match(/filename\\s*=\\s*([^;]+)/i)?.[1]
-    const fileName = plainName?.replace(/\\\\"/g, '"').trim()
-    if (fileName) return fileName
+    const regularParameter = parameters.find((part) => part.toLowerCase().startsWith('filename='))
+    if (regularParameter) {
+      let fileName = regularParameter.slice('filename='.length).trim()
+      if (fileName.startsWith('\"') && fileName.endsWith('\"')) fileName = fileName.slice(1, -1)
+      if (fileName) return fileName
+    }
   }
 
   if (mimeType === 'application/pdf') return 'resume.pdf'
   if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') return 'resume.docx'
   return 'resume'
 }
-
 export async function apiBlob(path: string) {
   const url = `${apiBase}${path.startsWith('/') ? path : `/${path}`}`
   const request = () => fetchWithTimeout(url, { credentials: 'include', cache: 'no-store' }, 20000)
