@@ -135,8 +135,8 @@ public final class MainActivity extends Activity {
 
         webView.setWebViewClient(new KalikeWebViewClient());
         webView.setWebChromeClient(new KalikeChromeClient());
-        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) ->
-                handleFileDownload(url, userAgent, contentDisposition, mimeType));
+        webView.setDownloadListener((url, downloadUserAgent, contentDisposition, mimeType, contentLength) ->
+                handleFileDownload(url, downloadUserAgent, contentDisposition, mimeType));
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         if (Build.VERSION.SDK_INT >= 33) {
             backInvokedCallback = this::handleBackNavigation;
