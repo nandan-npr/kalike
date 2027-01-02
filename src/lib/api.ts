@@ -74,14 +74,39 @@ export async function api<T>(path: string, options: ApiOptions = {}) {
   return (await apiRequest<T>(path, options)).data
 }
 
+function getDownloadFileName(contentDisposition: string | null, mimeType: string): string {
+  if (contentDisposition) {
+    const encodedName = contentDisposition.match(/filename\\*\\s*=\\s*UTF-8''([^;]+)/i)?.[1]?.trim()
+    if (encodedName) {
+      try {
+        const decodedName = decodeURIComponent(encodedName.replace(/^"|"$/g, ''))
+        if (decodedName) return decodedName
+      } catch {
+        // Fall back to the regular filename parameter when the encoded name is malformed.
+      }
+    }
+
+    const quotedName = contentDisposition.match(/filename\\s*=\\s*"((?:\\\\.|[^"])*)"/i)?.[1]
+    const plainName = quotedName ?? contentDisposition.match(/filename\\s*=\\s*([^;]+)/i)?.[1]
+    const fileName = plainName?.replace(/\\\\"/g, '"').trim()
+    if (fileName) return fileName
+  }
+
+  if (mimeType === 'application/pdf') return 'resume.pdf'
+  if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') return 'resume.docx'
+  return 'resume'
+}
+
 export async function apiBlob(path: string) {
   const url = `${apiBase}${path.startsWith('/') ? path : `/${path}`}`
-  const request = () => fetchWithTimeout(url, { credentials: 'include' }, 20000)
+  const request = () => fetchWithTimeout(url, { credentials: 'include', cache: 'no-store' }, 20000)
   let response = await request()
   if (response.status === 401 && await refreshSession()) response = await request()
   if (!response.ok) {
     const payload = await response.json().catch(() => ({})) as ApiEnvelope<unknown>
     throw new ApiError(payload.error?.message ?? `Download failed (${response.status}).`, response.status, payload.error?.code)
   }
-  return { blob: await response.blob(), fileName: response.headers.get('Content-Disposition')?.match(/filename="?([^";]+)"?/)?.[1] ?? 'resume' }
+  const blob = await response.blob()
+  if (blob.size === 0) throw new ApiError('The resume file is empty. Please upload it again.', 500, 'RESUME_DOWNLOAD_EMPTY')
+  return { blob, fileName: getDownloadFileName(response.headers.get('Content-Disposition'), blob.type) }
 }
