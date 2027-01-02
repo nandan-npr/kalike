@@ -15,7 +15,6 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
-import android.webkit.DownloadListener;
 import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -307,6 +306,7 @@ public final class MainActivity extends Activity {
         if (!"https".equalsIgnoreCase(downloadUri.getScheme())
                 || downloadUri.getHost() == null
                 || !downloadUri.getHost().equalsIgnoreCase(pageUri.getHost())
+                || downloadUri.getPath() == null
                 || !downloadUri.getPath().endsWith("/resumes/me/download")) {
             Toast.makeText(this, "KALIKE blocked an untrusted download.", Toast.LENGTH_LONG).show();
             return;
