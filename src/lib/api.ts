@@ -4,6 +4,11 @@ type ApiOptions = { method?: string; body?: unknown; signal?: AbortSignal; heade
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL ?? '/api/v1').replace(/\/$/, '')
 
+export function apiFileUrl(path: string): string {
+  const endpoint = `${apiBase}${path.startsWith('/') ? path : `/${path}`}`
+  return new URL(endpoint, window.location.href).toString()
+}
+
 export class ApiError extends Error {
   constructor(message: string, public status: number, public code = 'REQUEST_FAILED', public details?: unknown, public retryAfterSeconds?: number) {
     super(message)
