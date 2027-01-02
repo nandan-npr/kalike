@@ -118,8 +118,19 @@ export default function AccountPage(){
     finally{setResumeBusy(false)}
   }
   const downloadResume=async()=>{
-    try{const result=await apiBlob('/resumes/me/download');const url=URL.createObjectURL(result.blob);const link=document.createElement('a');link.href=url;link.download=result.fileName;link.click();URL.revokeObjectURL(url)}
-    catch(error){setResumeError(error instanceof Error?error.message:'Resume download failed.')}
+    setResumeError('')
+    try{
+      const result=await apiBlob('/resumes/me/download')
+      const url=URL.createObjectURL(result.blob)
+      const link=document.createElement('a')
+      link.href=url
+      link.download=result.fileName
+      link.style.display='none'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.setTimeout(()=>URL.revokeObjectURL(url),60_000)
+    }catch(error){setResumeError(error instanceof Error?error.message:'Resume download failed.')}
   }
   const deleteResume=async()=>{setResumeBusy(true);setResumeError('');setResumeMessage('');try{await api('/resumes/me',{method:'DELETE'});accountQuery.setData((current)=>current?{...current,resume:null}:current);setResumeMessage('Resume deleted from your account.')}catch(error){setResumeError(error instanceof Error?error.message:'Resume could not be deleted.')}finally{setResumeBusy(false)}}
 
