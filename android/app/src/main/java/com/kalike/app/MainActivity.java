@@ -1,18 +1,21 @@
 package com.kalike.app;
 
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
+import android.webkit.DownloadListener;
 import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -21,6 +24,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.URLUtil;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import android.widget.Button;
@@ -125,6 +129,8 @@ public final class MainActivity extends Activity {
 
         webView.setWebViewClient(new KalikeWebViewClient());
         webView.setWebChromeClient(new KalikeChromeClient());
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) ->
+                handleFileDownload(url, userAgent, contentDisposition, mimeType));
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         if (Build.VERSION.SDK_INT >= 33) {
             backInvokedCallback = this::handleBackNavigation;
@@ -286,6 +292,51 @@ public final class MainActivity extends Activity {
         intent.putExtra(Intent.EXTRA_SUBJECT, subject);
         intent.putExtra(Intent.EXTRA_TEXT, body);
         return intent;
+    }
+
+    private void handleFileDownload(String url, String userAgent,
+                                     String contentDisposition, String mimeType) {
+        if (!isTrustedPage(webView)) {
+            Toast.makeText(this, "This download is not from a trusted KALIKE page.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        Uri downloadUri = Uri.parse(url);
+        Uri pageUri = Uri.parse(webView.getUrl());
+        if (!"https".equalsIgnoreCase(downloadUri.getScheme())
+                || downloadUri.getHost() == null
+                || !downloadUri.getHost().equalsIgnoreCase(pageUri.getHost())
+                || !downloadUri.getPath().endsWith("/resumes/me/download")) {
+            Toast.makeText(this, "KALIKE blocked an untrusted download.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
+        if (fileName == null || fileName.trim().isEmpty()) fileName = "resume";
+        try {
+            DownloadManager.Request request = new DownloadManager.Request(downloadUri);
+            String cookie = CookieManager.getInstance().getCookie(url);
+            if (cookie != null && !cookie.isEmpty()) request.addRequestHeader("Cookie", cookie);
+            String resolvedUserAgent = userAgent == null || userAgent.isEmpty()
+                    ? webView.getSettings().getUserAgentString() : userAgent;
+            request.addRequestHeader("User-Agent", resolvedUserAgent);
+            if (mimeType != null && !mimeType.isEmpty()) request.setMimeType(mimeType);
+            request.setTitle(fileName);
+            request.setDescription("Downloading your KALIKE resume");
+            request.setNotificationVisibility(
+                    DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
+
+            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            if (manager == null) throw new IllegalStateException("Download service is unavailable.");
+            manager.enqueue(request);
+            Toast.makeText(this, "Resume download started. Check your Downloads folder.",
+                    Toast.LENGTH_LONG).show();
+        } catch (RuntimeException exception) {
+            Toast.makeText(this, "Could not start the resume download. Please try again.",
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     private void openExternal(Uri uri) {
